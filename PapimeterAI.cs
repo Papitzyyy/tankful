@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.2.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.4.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -491,6 +491,20 @@ using System.Globalization;
  void BindInput(){
  sizeFeedback.Tick+=delegate{sizeFeedback.Stop();canvas.InvalidateVisual();};
  leave.Interval=TimeSpan.FromMilliseconds(260);
+ // Side strip: follow the real cursor, so the outermost pixels at the screen edge also switch apps.
+ var edge=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(40)};
+ edge.Tick+=delegate{
+ if(!Side||dragging||resizing||held||canvas.ContextMenu.IsOpen||WindowState==WindowState.Minimized)return;
+ var c=System.Windows.Forms.Control.MousePosition;Point p;
+ try{p=canvas.PointFromScreen(new Point(c.X,c.Y));}catch{return;}
+ bool column=p.X>=(side==1?-2:StripX-4)&&p.X<=(side==1?StripX+SW+4:SideWidth+2);
+ if(!column||p.Y<4||p.Y>StripH){if(hot>=0&&!pinned&&!canvas.IsMouseOver&&!leave.IsEnabled&&!CursorInside())leave.Start();return;}
+ int r=(int)Math.Floor((p.Y-9)/42);if(r<0||r>=shown.Count)return;
+ int id=shown[r];
+ if(hot!=id){leave.Stop();if(compare&&goal==0)Compare(false);if(!compare)Hover(id);}
+ };
+ edge.Start();
+ Closed+=delegate{edge.Stop();};
  leave.Tick+=delegate{
  leave.Stop();if(full||pinned||dragging||resizing||held||canvas.IsMouseOver||canvas.ContextMenu.IsOpen)return;
  if(Side&&CursorInside()){leave.Start();return;}
@@ -1235,7 +1249,7 @@ using System.Globalization;
  bool CursorInside(){
  var c=System.Windows.Forms.Control.MousePosition;
  Point p;try{p=canvas.PointFromScreen(new Point(c.X,c.Y));}catch(Exception e){Trace("inside error "+e.Message);return false;}
- if(p.X>=StripX-4&&p.X<=StripX+SW+4&&p.Y>=0&&p.Y<=StripH+4)return true;
+ if(p.X>=(side==1?-2:StripX-4)&&p.X<=(side==1?StripX+SW+4:SideWidth+2)&&p.Y>=0&&p.Y<=StripH+4)return true;
  if(expand<.3)return false;
  double lo=Math.Min(StripX+SW,PanelX),hi=Math.Max(StripX,PanelX+W);
  return p.X>=lo&&p.X<=hi&&p.Y>=0&&p.Y<=H+(270-Cut)*Clamp(expand,0,1)+6;
