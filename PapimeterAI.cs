@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.4.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.5.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -415,6 +415,7 @@ using System.Globalization;
  default:return "";
  }
  }
+ [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int cx,int cy,uint flags);
  int Hit(Point p){int h=Side?SideHit(p):HitBar(p);Trace("hit "+Math.Round(p.X)+","+Math.Round(p.Y)+" -> "+h);return h;}
  static readonly bool tracing=Environment.GetEnvironmentVariable("TANKFUL_TRACE")!=null;
  static void Trace(string s){if(tracing)try{File.AppendAllText(Path.Combine(Path.GetTempPath(),"tankful-trace.txt"),DateTime.Now.ToString("ss.fff")+" "+s+"\r\n");}catch{}}
@@ -504,6 +505,15 @@ using System.Globalization;
  if(hot!=id){leave.Stop();if(compare&&goal==0)Compare(false);if(!compare)Hover(id);}
  };
  edge.Start();
+ // Stay in front: other always-on-top windows (taskbar, other apps) can cover it, so re-assert twice a second.
+ var front=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
+ front.Tick+=delegate{
+ if(WindowState==WindowState.Minimized||canvas.ContextMenu.IsOpen)return;
+ var hwnd=new System.Windows.Interop.WindowInteropHelper(this).Handle;
+ if(hwnd!=IntPtr.Zero)SetWindowPos(hwnd,new IntPtr(-1),0,0,0,0,0x0001|0x0002|0x0010|0x0200);
+ };
+ front.Start();
+ Closed+=delegate{front.Stop();};
  Closed+=delegate{edge.Stop();};
  leave.Tick+=delegate{
  leave.Stop();if(full||pinned||dragging||resizing||held||canvas.IsMouseOver||canvas.ContextMenu.IsOpen)return;
