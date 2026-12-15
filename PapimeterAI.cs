@@ -74,6 +74,9 @@ using System.Globalization;
  static double Clamp(double x,double a,double b){return Math.Max(a,Math.Min(b,x));}
  class Surface:FrameworkElement {
  public PapimeterAI owner;
+ // Windows only sends clicks where the widget is drawn, so accept every one it sends.
+ // (Without this, the left side strip ignored presses and could not be dragged.)
+ protected override HitTestResult HitTestCore(PointHitTestParameters p){return new PointHitTestResult(this,p.HitPoint);}
  protected override void OnRender(DrawingContext g){long t0=PapimeterAI.Perf?Stopwatch.GetTimestamp():0;owner.Paint(g);if(PapimeterAI.Perf)PapimeterAI.RenderTicks+=Stopwatch.GetTimestamp()-t0;}
  }
  Surface canvas;
@@ -416,7 +419,7 @@ using System.Globalization;
  }
  }
  [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int cx,int cy,uint flags);
- int Hit(Point p){int h=Side?SideHit(p):HitBar(p);Trace("hit "+Math.Round(p.X)+","+Math.Round(p.Y)+" -> "+h);return h;}
+ int Hit(Point p){return Side?SideHit(p):HitBar(p);}
  static readonly bool tracing=Environment.GetEnvironmentVariable("TANKFUL_TRACE")!=null;
  static void Trace(string s){if(tracing)try{File.AppendAllText(Path.Combine(Path.GetTempPath(),"tankful-trace.txt"),DateTime.Now.ToString("ss.fff")+" "+s+"\r\n");}catch{}}
  int HitBar(Point p){
@@ -523,7 +526,7 @@ using System.Globalization;
  canvas.MouseLeave+=delegate{Trace("leave");tip.IsOpen=false;over=-1;leave.Start();canvas.InvalidateVisual();};
  canvas.MouseMove+=delegate(object o,MouseEventArgs e){
  leave.Stop();if(dragging)return;
- var p=e.GetPosition(canvas);
+ var p=e.GetPosition(canvas);if(held)Trace("move "+Math.Round(p.X)+","+Math.Round(p.Y)+" btn="+e.LeftButton);
  if(resizing){
  double delta=(canvas.PointToScreen(p).X-dragX)/PixelScale();
  ResizeTo(dragScale+delta/(W-(centered?W/2:0)-Inset-9));return;
@@ -531,13 +534,13 @@ using System.Globalization;
  if(held&&e.LeftButton==MouseButtonState.Pressed&&!full&&(p-down).Length>5){
  held=false;press=-1;canvas.ReleaseMouseCapture();
  double x0=Left,y0=Top;
- dragging=true;
+ dragging=true;Trace("drag start left="+Left+" top="+Top);
  // Close the panel at once so nothing animates while the window moves (no flicker).
  if(!pinned){StopMotion();hot=-1;goal=expand=velocity=0;slide=Slot(current);UpdateMotion();canvas.InvalidateVisual();}
  try{DragMove();}catch(InvalidOperationException){}finally{
  dragging=false;
  if(Math.Abs(Left-x0)+Math.Abs(Top-y0)>2)centered=false;
- DropSnap();
+ Trace("drag end left="+Left+" top="+Top);DropSnap();Trace("after snap side="+side+" left="+Left+" top="+Top);
  Top+=Y*scale;Fit();Save();leave.Start();}
  return;
  }
@@ -552,7 +555,7 @@ using System.Globalization;
  canvas.MouseLeftButtonDown+=delegate(object o,MouseButtonEventArgs e){
  tip.IsOpen=false;var pt=e.GetPosition(canvas);
  if(Grip(pt)){dragScale=Factor();dragX=canvas.PointToScreen(pt).X;resizing=canvas.CaptureMouse();return;}
- down=pt;press=Hit(pt);held=canvas.CaptureMouse();e.Handled=true;
+ down=pt;press=Hit(pt);held=canvas.CaptureMouse();e.Handled=true;Trace("down "+Math.Round(pt.X)+","+Math.Round(pt.Y)+" press="+press+" held="+held);
  };
  canvas.MouseLeftButtonUp+=delegate(object o,MouseButtonEventArgs e){
  if(resizing){canvas.ReleaseMouseCapture();return;}
@@ -560,7 +563,7 @@ using System.Globalization;
  held=false;press=-1;canvas.ReleaseMouseCapture();
  if(click)Activate(id);
  };
- canvas.LostMouseCapture+=delegate{held=false;press=-1;if(resizing){resizing=false;ShowStripSize();Save();leave.Start();}};
+ canvas.LostMouseCapture+=delegate{Trace("lost capture held="+held);held=false;press=-1;if(resizing){resizing=false;ShowStripSize();Save();leave.Start();}};
  KeyDown+=delegate(object sender,KeyEventArgs e){
  if(canvas.ContextMenu.IsOpen)return;
  if(e.Key==Key.Escape){if(full)ToggleFull(true);else Dismiss();}
