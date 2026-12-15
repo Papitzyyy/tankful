@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.5.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.6.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -1209,6 +1209,7 @@ using System.Globalization;
  double SideWidth{get{return W+SG+SW+EP;}}
  double StripX{get{return side==1?EP:W+SG;}}
  double PanelX{get{return side==1?EP+SW+SG:0;}}
+ double PanelZoom{get{return 1-(1-Medium)*Clamp(expand,0,1);}}
  double RowY(double slot){return 30+slot*42;}
  double StripH{get{return 14+42*shown.Count;}}
  void PaintSide(DrawingContext g){
@@ -1216,7 +1217,9 @@ using System.Globalization;
  if(a>.01){
  double dir=side==1?-1:1;
  g.PushOpacity(a);
- g.PushTransform(new TranslateTransform(PanelX+dir*(1-a)*16,0));
+ // Same size as the top layout: the open panel is drawn at 80%, anchored beside the strip.
+ double z=PanelZoom,ax=side==1?0:W;
+ g.PushTransform(new MatrixTransform(z,0,0,z,(1-z)*ax+PanelX+dir*(1-a)*16,0));
  double ext=(270-Cut)*a;
  var panel=Shell(4,H+ext,18,false);
  DrawGlass(g,panel);g.PushClip(panel);
@@ -1250,7 +1253,8 @@ using System.Globalization;
  return r>=0&&r<shown.Count?shown[r]:-1;
  }
  if(expand<.78)return -1;
- var q=new Point(p.X-PanelX,p.Y);
+ double z=PanelZoom,ax=side==1?0:W;
+ var q=new Point((p.X-PanelX-(1-z)*ax)/z,p.Y/z);
  if(q.X<0||q.X>W)return -1;
  if(q.Y>=0&&q.Y<=H+3){if(q.X<70)return 3;if(q.X>410&&q.X<=445)return 4;return -1;}
  return HitBar(q);
