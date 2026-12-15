@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.8.0.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.0.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -94,6 +94,7 @@ using System.Globalization;
  bool restoring,wasAbove;
  readonly MatrixTransform motion=new MatrixTransform();
  void UpdateMotion(){
+ if(Side){motion.Matrix=System.Windows.Media.Matrix.Identity;return;}
  double z=1-(1-Medium)*Clamp(expand,0,1);
  if(!full){
  motion.Matrix=new Matrix(z,0,0,z,240*(1-z),(above?H+D:0)*(1-z));return;
@@ -144,7 +145,7 @@ using System.Globalization;
  Top+=Y*scale;custom=Clamp(value,.52,1.45);size=3;Fit();
  foreach(MenuItem m in sizes.Items)m.IsChecked=false;
  }
- bool Grip(Point p){double edge=W-Inset;return !full&&p.X>=edge-12&&p.X<=edge+2&&Math.Abs(p.Y-Y-H/2)<16;}
+ bool Grip(Point p){double edge=W-Inset;return !full&&!Side&&p.X>=edge-12&&p.X<=edge+2&&Math.Abs(p.Y-Y-H/2)<16;}
  double oldLeft,oldTop;
  MenuItem maximize;
  static ImageSource[] marks={Logo("claude.png"),Logo("PapiCodex.png"),Logo("antigravity.png")};
@@ -414,7 +415,8 @@ using System.Globalization;
  default:return "";
  }
  }
- int Hit(Point p){
+ int Hit(Point p){return Side?SideHit(p):HitBar(p);}
+ int HitBar(Point p){
  double x=p.X,y=p.Y-Y;
  if(y>=0&&y<=H+3){
  if(expand>.75&&x<70)return 3;
@@ -505,6 +507,7 @@ using System.Globalization;
  dragging=true;try{DragMove();}catch(InvalidOperationException){}finally{
  dragging=false;
  if(Math.Abs(Left-x0)+Math.Abs(Top-y0)>2)centered=false;
+ SnapSide();
  Top+=Y*scale;Fit();Save();leave.Start();}
  return;
  }
@@ -554,7 +557,7 @@ using System.Globalization;
  var r=SystemParameters.WorkArea;Left=r.Right-W-24;Top=r.Top+58;
  if(!demo){
  try{var a=File.ReadAllLines(pos);Left=double.Parse(a[0]);Top=double.Parse(a[1]);}catch{}
- try{var a=File.ReadAllLines(pos);size=(int)Clamp(int.Parse(a[2]),0,3);still=bool.Parse(a[3]);if(a.Length>4)custom=Clamp(double.Parse(a[4],CultureInfo.InvariantCulture),.52,1.45);if(a.Length>5)showUsed=bool.Parse(a[5]);if(a.Length>6)centered=bool.Parse(a[6]);if(a.Length>7)theme=(int)Clamp(int.Parse(a[7]),0,2);if(a.Length>8)glass=(int)Clamp(int.Parse(a[8]),0,2);if(a.Length>9)exactTime=bool.Parse(a[9]);if(a.Length>10)weekly=bool.Parse(a[10]);if(a.Length>11)attach=bool.Parse(a[11]);else if(!centered)Left=Math.Round(Left+W*(Math.Max(.93,Factor())-Math.Max(1,Factor()))/2);if(a.Length>12)meterStyle=(int)Clamp(int.Parse(a[12]),0,3);if(a.Length>13){int m=int.Parse(a[13]);for(int n=0;n<3;n++)hiddenApps[n]=(m>>n&1)==1;}}catch{}
+ try{var a=File.ReadAllLines(pos);size=(int)Clamp(int.Parse(a[2]),0,3);still=bool.Parse(a[3]);if(a.Length>4)custom=Clamp(double.Parse(a[4],CultureInfo.InvariantCulture),.52,1.45);if(a.Length>5)showUsed=bool.Parse(a[5]);if(a.Length>6)centered=bool.Parse(a[6]);if(a.Length>7)theme=(int)Clamp(int.Parse(a[7]),0,2);if(a.Length>8)glass=(int)Clamp(int.Parse(a[8]),0,2);if(a.Length>9)exactTime=bool.Parse(a[9]);if(a.Length>10)weekly=bool.Parse(a[10]);if(a.Length>11)attach=bool.Parse(a[11]);else if(!centered)Left=Math.Round(Left+W*(Math.Max(.93,Factor())-Math.Max(1,Factor()))/2);if(a.Length>12)meterStyle=(int)Clamp(int.Parse(a[12]),0,3);if(a.Length>13){int m=int.Parse(a[13]);for(int n=0;n<3;n++)hiddenApps[n]=(m>>n&1)==1;}if(a.Length>14)side=(int)Clamp(int.Parse(a[14]),0,2);}catch{}
  }else{centered=false;size=3;custom=1.22;theme=1;expand=goal=1;current=hot=1;slide=1;pinned=true;compare=true;
  Left=r.Left+(r.Width-W*custom)/2;Top=r.Top+(r.Height-(H+D)*custom)/2;ShowInTaskbar=true;}
  backdrop=demo?null:BlurredWallpaper();
@@ -590,10 +593,13 @@ using System.Globalization;
  }
  UpdateStyleMenu();
  var notchMode=new MenuItem{Header="Attach as notch at top",IsCheckable=true,IsChecked=attach};
- notchMode.Click+=delegate{attach=notchMode.IsChecked;if(full)ToggleFull();if(attach)CenterAtTop();else{Top+=Y*scale;Fit();Save();}};
+ notchMode.Click+=delegate{attach=notchMode.IsChecked;if(side!=0){side=0;UpdateSideMenu();}if(full)ToggleFull();if(attach)CenterAtTop();else{Top+=Y*scale;Fit();Save();}};
  menu.Items.Add(notchMode);
  var center=new MenuItem{Header="Center at top"};
  center.Click+=delegate{CenterAtTop();};menu.Items.Add(center);
+ var position=new MenuItem{Header="Position"};
+ string[] places={"Top of screen","Left side","Right side"};
+ for(int n=0;n<3;n++){int place=n;sideItems[n]=new MenuItem{Header=places[n],IsCheckable=true,IsChecked=side==n};sideItems[n].Click+=delegate{SetSide(place);};position.Items.Add(sideItems[n]);}
  var mini=new MenuItem{Header="Minimize"};mini.Click+=delegate{Minimize();};menu.Items.Add(mini);
  maximize=new MenuItem{Header="Maximize"};maximize.Click+=delegate{ToggleFull(true);};menu.Items.Add(maximize);
  sizes=new MenuItem{Header="Size"};menu.Items.Add(sizes);
@@ -626,7 +632,7 @@ using System.Globalization;
  var reload=new MenuItem{Header=demo?"Change sample":"Refresh usage",InputGestureText="R"};reload.Click+=delegate{Activate(7);};menu.Items.Add(reload);
  var quit=new MenuItem{Header="Quit Tankful"};quit.Click+=delegate{Close();};
  menu.Items.Clear();
- foreach(var section in new[]{new[]{all,pin,used,week,apps,reload},new[]{meterMenu,appearance,tintMenu,sizes,motion},new[]{displays,center,notchMode},new[]{mini,maximize,quit}}){
+ foreach(var section in new[]{new[]{all,pin,used,week,apps,reload},new[]{meterMenu,appearance,tintMenu,sizes,motion},new[]{position,displays,center,notchMode},new[]{mini,maximize,quit}}){
  if(menu.Items.Count>0){
  var divider=new Separator{Height=1,Margin=new Thickness(10,4,10,4)};
  var line=new FrameworkElementFactory(typeof(Border));line.SetResourceReference(Border.BackgroundProperty,"border");
@@ -647,6 +653,7 @@ using System.Globalization;
  }
  Screen CurrentScreen(){
  double d=PixelScale();
+ if(Side)return Screen.FromPoint(new System.Drawing.Point((int)((Left+(StripX+SW/2)*scale)*d),(int)((Top+StripH*scale/2)*d)));
  return Screen.FromPoint(new System.Drawing.Point((int)((Left+Width/2)*d),(int)((Top+(full?Height/2:H*scale/2))*d)));
  }
  void MoveTo(Screen target){
@@ -664,7 +671,7 @@ using System.Globalization;
  else{Top+=Y*scale;Fit();}
  }));
  }
- void CenterAtTop(){
+ void CenterAtTop(){if(side!=0){side=0;UpdateSideMenu();}
  if(full)ToggleFull();
  centered=true;Top+=Y*scale;Fit();Save();
  }
@@ -682,7 +689,7 @@ using System.Globalization;
  }
  var r=Area(CurrentScreen());
  oldLeft=Left;oldTop=Top+Y*scale;wasAbove=above;
- full=true;above=false;maximize.Header="Restore";
+ full=true;above=false;canvas.Width=W;maximize.Header="Restore";
  Left=r.Left;Top=r.Top;Width=r.Width;Height=r.Height;
  Background=B(light?"#DDE2E5EC":"#E3080809").Clone();
  zoom=smooth&&!still?0:1;UpdateMotion();Animate(1);canvas.InvalidateVisual();
@@ -692,9 +699,11 @@ using System.Globalization;
  Left+=Width/2;Top+=Y*scale;size=index;Left-=W*Math.Max(1,Factor())/2;Fit();ShowStripSize();Save();
  }
  double Factor(){return new[]{.64,.82,1.05,custom}[size];}
- void Save(){if(demo)return;try{File.WriteAllLines(pos,new[]{(full?oldLeft:Left).ToString(),(full?oldTop:Top+Y*scale).ToString(),size.ToString(),still.ToString(),custom.ToString(CultureInfo.InvariantCulture),showUsed.ToString(),centered.ToString(),theme.ToString(),glass.ToString(),exactTime.ToString(),weekly.ToString(),attach.ToString(),meterStyle.ToString(),((hiddenApps[0]?1:0)|(hiddenApps[1]?2:0)|(hiddenApps[2]?4:0)).ToString()});}catch{}}
+ void Save(){if(demo)return;try{File.WriteAllLines(pos,new[]{(full?oldLeft:Left).ToString(),(full?oldTop:Top+Y*scale).ToString(),size.ToString(),still.ToString(),custom.ToString(CultureInfo.InvariantCulture),showUsed.ToString(),centered.ToString(),theme.ToString(),glass.ToString(),exactTime.ToString(),weekly.ToString(),attach.ToString(),meterStyle.ToString(),((hiddenApps[0]?1:0)|(hiddenApps[1]?2:0)|(hiddenApps[2]?4:0)).ToString(),side.ToString()});}catch{}}
  void Hover(int i){if(!shown.Contains(i))return;if(hot!=i){if(hot<0){slide=Slot(i);if(expand<.01&&!pinned)compare=false;}previous=current;blend=expand>.9&&previous!=i&&!still?0:1;pulse=still?0:1;hot=current=i;Animate(1);}}
  void Fit(){
+ if(Side){FitSide();return;}
+ if(canvas!=null)canvas.Width=W;
  scale=Math.Max(1,Factor());Width=W*scale;Height=(H+D)*scale;
  var r=Area(CurrentScreen());
  if(centered){Left=Math.Round(r.Left+(r.Width-Width)/2);Top=r.Top;}
@@ -1078,7 +1087,7 @@ using System.Globalization;
  shape.Freeze();return shape;
  }
  void Paint(DrawingContext g){paintCount++;
- if(spread==paintGoal){PaintLayer(g);return;}
+ if(spread==paintGoal||Side){PaintLayer(g);return;}
  bool target=light;
  try{
  light=paintBase;PaintLayer(g);
@@ -1096,6 +1105,7 @@ using System.Globalization;
  }finally{light=target;}
  }
  void PaintLayer(DrawingContext g){
+ if(Side){PaintSide(g);return;}
  double a=Clamp(expand,0,1);
  double ext=(270-Cut)*Math.Max(0,expand);
  double trim=(docked&&!full&&!above?4:6)*(1-a);
@@ -1123,7 +1133,10 @@ using System.Globalization;
  if(!full&&a>.1){
  g.PushOpacity(a);g.DrawRoundedRectangle(B(Track),null,new Rect(W-Inset-8,y-6,2,12),1,1);g.Pop();
  }
- if(a>.01){
+ if(a>.01)PaintCard(g,a);
+ g.Pop();
+ }
+ void PaintCard(DrawingContext g,double a){
  double top=CardTop;
  g.PushOpacity(a*a);
  g.PushTransform(new TranslateTransform(0,(above?1:-1)*(1-a)*10));
@@ -1153,7 +1166,80 @@ using System.Globalization;
  Footer(g,top-Cut);
  g.Pop();g.Pop();
  }
+ // ---------- Side layout: a vertical strip on the left or right edge, details slide out beside it ----------
+ int side; // 0 = top bar, 1 = left side, 2 = right side
+ bool Side{get{return side!=0&&!full;}}
+ const double SW=100,SG=10;
+ double SideWidth{get{return W+SG+SW;}}
+ double StripX{get{return side==1?0:W+SG;}}
+ double PanelX{get{return side==1?SW+SG:0;}}
+ double RowY(double slot){return 30+slot*42;}
+ double StripH{get{return 14+42*shown.Count;}}
+ void PaintSide(DrawingContext g){
+ double a=Clamp(expand,0,1);
+ if(a>.01){
+ double dir=side==1?-1:1;
+ g.PushOpacity(a);
+ g.PushTransform(new TranslateTransform(PanelX+dir*(1-a)*16,0));
+ double ext=(270-Cut)*a;
+ var panel=Shell(4,H+ext,18,false);
+ DrawGlass(g,panel);g.PushClip(panel);
+ double y=H/2+2;
+ Button(g,3,"pin",51,y,pinned);
+ Button(g,4,"more",428,y);
+ Label(g,compare?"All providers":names[current],240,y,14,Sub,600,1);
+ PaintCard(g,a);
+ g.Pop();g.Pop();g.Pop();
+ }
+ double sx=StripX;
+ var strip=new RectangleGeometry(new Rect(sx,4,SW,StripH-4),22,22);
+ DrawGlass(g,strip);
+ g.PushClip(strip);
+ if(a>.001&&!compare){
+ g.PushOpacity(a);
+ double ry=RowY(slide);
+ g.DrawRoundedRectangle(B(Lift),new Pen(B(Hair),.8),new Rect(sx+6,ry-18,SW-12,36),18,18);
  g.Pop();
  }
+ foreach(int i in shown)Ring(g,i,sx+26,RowY(Slot(i)));
+ g.Pop();
+ }
+ // Hit test in side mode: rings in the strip, everything else in the panel (same ids as the top bar).
+ int SideHit(Point p){
+ double sx=StripX;
+ if(p.X>=sx&&p.X<=sx+SW&&p.Y>=4&&p.Y<=StripH){
+ int r=(int)Math.Floor((p.Y-9)/42);
+ return r>=0&&r<shown.Count?shown[r]:-1;
+ }
+ if(expand<.78)return -1;
+ var q=new Point(p.X-PanelX,p.Y);
+ if(q.X<0||q.X>W)return -1;
+ if(q.Y>=0&&q.Y<=H+3){if(q.X<70)return 3;if(q.X>410&&q.X<=445)return 4;return -1;}
+ return HitBar(q);
+ }
+ void FitSide(){
+ above=false;docked=false;if(canvas!=null)canvas.Width=SideWidth;
+ scale=Math.Max(1,Factor());Width=SideWidth*scale;Height=(H+D)*scale;
+ var r=Area(CurrentScreen());
+ Left=side==1?r.Left+6:r.Right-Width-6;
+ Top=Clamp(Top,r.Top+6,r.Bottom-StripH*scale-6);
+ UpdateMotion();canvas.InvalidateVisual();
+ }
+ // After a drag, snap to whichever edge is closer.
+ void SnapSide(){
+ if(!Side)return;
+ double cx=Left+(StripX+SW/2)*scale;
+ var r=Area(CurrentScreen());
+ side=cx<r.Left+r.Width/2?1:2;
+ }
+ void SetSide(int value){
+ if(full)ToggleFull();
+ side=value;
+ if(side!=0){centered=false;attach=false;var r=Area(CurrentScreen());Top=r.Top+Math.Round(r.Height*.12);}
+ else{Top=Area(CurrentScreen()).Top+6;centered=true;}
+ Top+=Y*scale;Fit();Save();UpdateSideMenu();
+ }
+ MenuItem[] sideItems=new MenuItem[3];
+ void UpdateSideMenu(){for(int n=0;n<3;n++)if(sideItems[n]!=null)sideItems[n].IsChecked=side==n;}
  [STAThread]public static void Main(){System.Runtime.GCSettings.LatencyMode=System.Runtime.GCLatencyMode.SustainedLowLatency;bool fresh;using(var mutex=new Mutex(true,demo?"PapimeterShowcase":"PapimeterAISingleInstance",out fresh)){if(fresh)new Application().Run(new PapimeterAI());}}
 }
