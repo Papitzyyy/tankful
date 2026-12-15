@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.0.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.1.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -415,7 +415,9 @@ using System.Globalization;
  default:return "";
  }
  }
- int Hit(Point p){return Side?SideHit(p):HitBar(p);}
+ int Hit(Point p){int h=Side?SideHit(p):HitBar(p);Trace("hit "+Math.Round(p.X)+","+Math.Round(p.Y)+" -> "+h);return h;}
+ static readonly bool tracing=Environment.GetEnvironmentVariable("TANKFUL_TRACE")!=null;
+ static void Trace(string s){if(tracing)try{File.AppendAllText(Path.Combine(Path.GetTempPath(),"tankful-trace.txt"),DateTime.Now.ToString("ss.fff")+" "+s+"\r\n");}catch{}}
  int HitBar(Point p){
  double x=p.X,y=p.Y-Y;
  if(y>=0&&y<=H+3){
@@ -491,9 +493,10 @@ using System.Globalization;
  leave.Interval=TimeSpan.FromMilliseconds(260);
  leave.Tick+=delegate{
  leave.Stop();if(full||pinned||dragging||resizing||held||canvas.IsMouseOver||canvas.ContextMenu.IsOpen)return;
- hot=-1;Animate(0);
+ if(Side&&CursorInside()){leave.Start();return;}
+ Trace("collapse");hot=-1;Animate(0);
  };
- canvas.MouseLeave+=delegate{tip.IsOpen=false;over=-1;leave.Start();canvas.InvalidateVisual();};
+ canvas.MouseLeave+=delegate{Trace("leave");tip.IsOpen=false;over=-1;leave.Start();canvas.InvalidateVisual();};
  canvas.MouseMove+=delegate(object o,MouseEventArgs e){
  leave.Stop();if(dragging)return;
  var p=e.GetPosition(canvas);
@@ -557,7 +560,7 @@ using System.Globalization;
  var r=SystemParameters.WorkArea;Left=r.Right-W-24;Top=r.Top+58;
  if(!demo){
  try{var a=File.ReadAllLines(pos);Left=double.Parse(a[0]);Top=double.Parse(a[1]);}catch{}
- try{var a=File.ReadAllLines(pos);size=(int)Clamp(int.Parse(a[2]),0,3);still=bool.Parse(a[3]);if(a.Length>4)custom=Clamp(double.Parse(a[4],CultureInfo.InvariantCulture),.52,1.45);if(a.Length>5)showUsed=bool.Parse(a[5]);if(a.Length>6)centered=bool.Parse(a[6]);if(a.Length>7)theme=(int)Clamp(int.Parse(a[7]),0,2);if(a.Length>8)glass=(int)Clamp(int.Parse(a[8]),0,2);if(a.Length>9)exactTime=bool.Parse(a[9]);if(a.Length>10)weekly=bool.Parse(a[10]);if(a.Length>11)attach=bool.Parse(a[11]);else if(!centered)Left=Math.Round(Left+W*(Math.Max(.93,Factor())-Math.Max(1,Factor()))/2);if(a.Length>12)meterStyle=(int)Clamp(int.Parse(a[12]),0,3);if(a.Length>13){int m=int.Parse(a[13]);for(int n=0;n<3;n++)hiddenApps[n]=(m>>n&1)==1;}if(a.Length>14)side=(int)Clamp(int.Parse(a[14]),0,2);}catch{}
+ try{var a=File.ReadAllLines(pos);size=(int)Clamp(int.Parse(a[2]),0,3);still=bool.Parse(a[3]);if(a.Length>4)custom=Clamp(double.Parse(a[4],CultureInfo.InvariantCulture),.52,1.45);if(a.Length>5)showUsed=bool.Parse(a[5]);if(a.Length>6)centered=bool.Parse(a[6]);if(a.Length>7)theme=(int)Clamp(int.Parse(a[7]),0,2);if(a.Length>8)glass=(int)Clamp(int.Parse(a[8]),0,2);if(a.Length>9)exactTime=bool.Parse(a[9]);if(a.Length>10)weekly=bool.Parse(a[10]);if(a.Length>11)attach=bool.Parse(a[11]);else if(!centered)Left=Math.Round(Left+W*(Math.Max(.93,Factor())-Math.Max(1,Factor()))/2);if(a.Length>12)meterStyle=(int)Clamp(int.Parse(a[12]),0,3);if(a.Length>13){int m=int.Parse(a[13]);for(int n=0;n<3;n++)hiddenApps[n]=(m>>n&1)==1;}if(a.Length>14)side=(int)Clamp(int.Parse(a[14]),0,2);if(a.Length>15)sideIcons=bool.Parse(a[15]);}catch{}
  }else{centered=false;size=3;custom=1.22;theme=1;expand=goal=1;current=hot=1;slide=1;pinned=true;compare=true;
  Left=r.Left+(r.Width-W*custom)/2;Top=r.Top+(r.Height-(H+D)*custom)/2;ShowInTaskbar=true;}
  backdrop=demo?null:BlurredWallpaper();
@@ -600,6 +603,10 @@ using System.Globalization;
  var position=new MenuItem{Header="Position"};
  string[] places={"Top of screen","Left side","Right side"};
  for(int n=0;n<3;n++){int place=n;sideItems[n]=new MenuItem{Header=places[n],IsCheckable=true,IsChecked=side==n};sideItems[n].Click+=delegate{SetSide(place);};position.Items.Add(sideItems[n]);}
+ position.Items.Add(new Separator());
+ var iconsOnly=new MenuItem{Header="Side: icons only",IsCheckable=true,IsChecked=sideIcons};
+ iconsOnly.Click+=delegate{sideIcons=iconsOnly.IsChecked;if(Side){Top+=Y*scale;Fit();}canvas.InvalidateVisual();Save();};
+ position.Items.Add(iconsOnly);
  var mini=new MenuItem{Header="Minimize"};mini.Click+=delegate{Minimize();};menu.Items.Add(mini);
  maximize=new MenuItem{Header="Maximize"};maximize.Click+=delegate{ToggleFull(true);};menu.Items.Add(maximize);
  sizes=new MenuItem{Header="Size"};menu.Items.Add(sizes);
@@ -699,7 +706,7 @@ using System.Globalization;
  Left+=Width/2;Top+=Y*scale;size=index;Left-=W*Math.Max(1,Factor())/2;Fit();ShowStripSize();Save();
  }
  double Factor(){return new[]{.64,.82,1.05,custom}[size];}
- void Save(){if(demo)return;try{File.WriteAllLines(pos,new[]{(full?oldLeft:Left).ToString(),(full?oldTop:Top+Y*scale).ToString(),size.ToString(),still.ToString(),custom.ToString(CultureInfo.InvariantCulture),showUsed.ToString(),centered.ToString(),theme.ToString(),glass.ToString(),exactTime.ToString(),weekly.ToString(),attach.ToString(),meterStyle.ToString(),((hiddenApps[0]?1:0)|(hiddenApps[1]?2:0)|(hiddenApps[2]?4:0)).ToString(),side.ToString()});}catch{}}
+ void Save(){if(demo)return;try{File.WriteAllLines(pos,new[]{(full?oldLeft:Left).ToString(),(full?oldTop:Top+Y*scale).ToString(),size.ToString(),still.ToString(),custom.ToString(CultureInfo.InvariantCulture),showUsed.ToString(),centered.ToString(),theme.ToString(),glass.ToString(),exactTime.ToString(),weekly.ToString(),attach.ToString(),meterStyle.ToString(),((hiddenApps[0]?1:0)|(hiddenApps[1]?2:0)|(hiddenApps[2]?4:0)).ToString(),side.ToString(),sideIcons.ToString()});}catch{}}
  void Hover(int i){if(!shown.Contains(i))return;if(hot!=i){if(hot<0){slide=Slot(i);if(expand<.01&&!pinned)compare=false;}previous=current;blend=expand>.9&&previous!=i&&!still?0:1;pulse=still?0:1;hot=current=i;Animate(1);}}
  void Fit(){
  if(Side){FitSide();return;}
@@ -818,7 +825,7 @@ using System.Globalization;
  g.DrawRectangle(B(light&&i==0?"#EF6316":colors[i]),null,new Rect(x-d/2,y-d/2,d,d));
  g.Pop();g.Pop();
  }
- void Ring(DrawingContext g,int i,double x,double y){
+ void Ring(DrawingContext g,int i,double x,double y,bool label=true){
  var center=P(x,y);
  const double radius=14;
  g.DrawEllipse(B(light?"#CCFFFFFF":"#D0050506"),null,center,radius,radius);
@@ -838,7 +845,7 @@ using System.Globalization;
  }
  Mark(g,i,x,y,17.5,true);
  string ink=value<0?Sub:Old(index)?Warning:Ink;
- Label(g,Percent(index),x+22,y-.65,17.5,ink,400);
+ if(label)Label(g,Percent(index),x+22,y-.65,17.5,ink,400);
  }
  Geometry Shell(double top,double bottom,double pad,bool notch){
  double l=pad,r=W-pad,b=bottom,t=top,k=notch?16:0;
@@ -1169,7 +1176,9 @@ using System.Globalization;
  // ---------- Side layout: a vertical strip on the left or right edge, details slide out beside it ----------
  int side; // 0 = top bar, 1 = left side, 2 = right side
  bool Side{get{return side!=0&&!full;}}
- const double SW=100,SG=10;
+ const double SG=10;
+ bool sideIcons;
+ double SW{get{return sideIcons?54:100;}}
  double SideWidth{get{return W+SG+SW;}}
  double StripX{get{return side==1?0:W+SG;}}
  double PanelX{get{return side==1?SW+SG:0;}}
@@ -1201,7 +1210,7 @@ using System.Globalization;
  g.DrawRoundedRectangle(B(Lift),new Pen(B(Hair),.8),new Rect(sx+6,ry-18,SW-12,36),18,18);
  g.Pop();
  }
- foreach(int i in shown)Ring(g,i,sx+26,RowY(Slot(i)));
+ foreach(int i in shown)Ring(g,i,sideIcons?sx+SW/2:sx+26,RowY(Slot(i)),!sideIcons);
  g.Pop();
  }
  // Hit test in side mode: rings in the strip, everything else in the panel (same ids as the top bar).
@@ -1216,6 +1225,15 @@ using System.Globalization;
  if(q.X<0||q.X>W)return -1;
  if(q.Y>=0&&q.Y<=H+3){if(q.X<70)return 3;if(q.X>410&&q.X<=445)return 4;return -1;}
  return HitBar(q);
+ }
+ // Windows can report the mouse as gone while the layered window repaints; check the real cursor.
+ bool CursorInside(){
+ var c=System.Windows.Forms.Control.MousePosition;
+ Point p;try{p=canvas.PointFromScreen(new Point(c.X,c.Y));}catch(Exception e){Trace("inside error "+e.Message);return false;}
+ if(p.X>=StripX-4&&p.X<=StripX+SW+4&&p.Y>=0&&p.Y<=StripH+4)return true;
+ if(expand<.3)return false;
+ double lo=Math.Min(StripX+SW,PanelX),hi=Math.Max(StripX,PanelX+W);
+ return p.X>=lo&&p.X<=hi&&p.Y>=0&&p.Y<=H+(270-Cut)*Clamp(expand,0,1)+6;
  }
  void FitSide(){
  above=false;docked=false;if(canvas!=null)canvas.Width=SideWidth;
