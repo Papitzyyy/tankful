@@ -257,6 +257,21 @@ h2{font-size:clamp(30px,4.6vw,50px);letter-spacing:-.035em;line-height:1.05;font
 .tips b{color:var(--ink);font-weight:600}
 .reset{all:unset;cursor:pointer;text-align:center;font-size:13px;color:var(--sub);padding:8px;border-radius:12px}
 .reset:hover{color:var(--ink)}
+.newbox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--glass2);border:1px solid var(--edge)}
+.new{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:linear-gradient(90deg,#FF883D,#777ED4);color:#fff;vertical-align:2px;margin-left:4px}
+.posseg{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:999px;background:var(--glass2);border:1px solid var(--edge)}
+.posseg button{all:unset;cursor:pointer;text-align:center;padding:7px 0;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);transition:background .25s,color .25s}
+.posseg button.on{background:var(--ink);color:var(--bg)}
+.tog{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;cursor:pointer}
+.tog input{display:none}
+.tog span{width:34px;height:20px;border-radius:999px;background:var(--edge);position:relative;transition:background .25s;flex:none}
+.tog span::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}
+.tog input:checked+span{background:#4b8bff}.tog input:checked+span::after{transform:translateX(14px)}
+.newbox .hint{font-size:12px}
+.apps{display:grid;gap:8px}
+.apps .tog img{width:18px;height:18px}
+[data-theme=light] .apps img[src="PapiCodex.png"]{filter:invert(1)}
+.sh .nm .plan{font-size:12px;font-weight:500;color:var(--wsub);padding:2px 8px;border-radius:999px;background:var(--lift)}
 
 .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
 .f{border-radius:24px;padding:26px}
@@ -423,6 +438,16 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
    <aside class="ctrl glass">
     <div><h3>Use your AI</h3><small>Each prompt uses part of your limit.</small></div>
     <div class="grp" id="acts"></div>
+    <div class="newbox">
+     <div><h3>Layout <span class="new">New</span></h3><small>Top of the screen, or a strip on the side.</small></div>
+     <div class="posseg" id="posSeg"><button data-pos="top">Top</button><button data-pos="left">Left</button><button data-pos="right">Right</button></div>
+     <label class="tog"><input type="checkbox" id="iconsTog"><span></span>Side: icons only</label>
+     <small class="hint">Or just drag it: drop it on an edge for the side strip, at the top for the bar.</small>
+    </div>
+    <div class="newbox">
+     <div><h3>Your apps <span class="new">New</span></h3><small>Apps you don't have are hidden. No login: it reads the apps you're signed in to.</small></div>
+     <div class="apps" id="appsTog"></div>
+    </div>
     <ul class="tips">
      <li><b>Hover</b> the widget to open it. Move away and it tucks back in.</li>
      <li><b>Hover an icon</b> to switch apps. <b>Click</b> to pin it open.</li>
@@ -430,7 +455,7 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
      <li><b>Compare</b> shows all three at once.</li>
      <li><b>☀</b> switches the widget's theme.</li>
      <li><b>–</b> shrinks it to the top bar.</li>
-     <li><b>Drag the handle</b> to move it.</li>
+     <li><b>Drag it</b> by the handle or the side strip. Drop it on an edge or the top to switch layout.</li>
     </ul>
     <button class="reset" id="rst">↺ Reset demo</button>
    </aside>
@@ -517,7 +542,7 @@ $('themeBtn').addEventListener('click',e=>{
 
 /* ===== playground widget ===== */
 const START=[{n:'Claude',i:'claude.png',col:'var(--claude)',f:28,w:16,r5:172*60,rw:(5*24+14)*3600},
-             {n:'Codex',i:'PapiCodex.png',col:'var(--codex)',f:100,w:41,r5:47*60,rw:52*3600},
+             {n:'Codex',plan:'Plus',i:'PapiCodex.png',col:'var(--codex)',f:100,w:41,r5:47*60,rw:52*3600},
              {n:'Antigravity',i:'antigravity.png',col:'',grav:true,f:0,w:6,r5:300*60,rw:150*3600}];
 const cost=[9,12,8];
 let P,sel=0,showRem=true,weekly=false,exact=false,lastUpd=0;
@@ -559,11 +584,11 @@ function buildDetail(p){
 }
 function render(){
  strip.classList.toggle('light',tk.classList.contains('light'));
- [...$('pills').children,...strip.children].forEach((b,i)=>{const k=i%P.length,p=P[k],u=weekly?p.w:p.f;
+ [...$('pills').children,...strip.children].forEach((b,i)=>{const k=i%P.length,p=P[k],u=weekly?p.w:p.f;b.style.display=hid[k]?'none':'';
   const r=b.firstChild;r.className='ring'+(p.grav?' grav':'');if(!p.grav)r.style.setProperty('--col',p.col);r.style.setProperty('--v',shown(u));
   b.lastChild.textContent=shown(u)+'%';b.classList.toggle('sel',k===sel&&!tk.classList.contains('compare'))});
  const p=P[sel];
- $('pname').innerHTML=`<img class="mark" src="${p.i}" alt="">${p.n}`;
+ $('pname').innerHTML=`<img class="mark" src="${p.i}" alt="">${p.n}${p.plan?`<span class="plan">${p.plan}</span>`:''}`;
  const key=style+'-'+sel;
  if(key!==detailKey){$('detail').innerHTML=buildDetail(p);detailKey=key}
  const det=$('detail');det.style.setProperty('--col',p.col||'#328AFF');
@@ -582,15 +607,16 @@ function render(){
  const bar=(q,u)=>`<span class="mb" style="--col:${q.col||'#328AFF'}"><i><b class="${q.grav?'grav-fill':''}" style="--v:${shown(u)}"></b></i>${shown(u)}%</span>`;
  let nx=null;P.forEach(q=>[[q.r5,'5-hour limit'],[q.rw,'Weekly limit']].forEach(([s,l])=>{if(!nx||s<nx.s)nx={s,l,n:q.n}}));
  $('cmp').innerHTML=`<div class="sh"><div class="nm">All providers</div></div><div class="hd"><span>Provider</span><span>5 hours</span><span>Weekly</span></div>`+
-  P.map(q=>`<div class="row"><span><img src="${q.i}" alt="">${q.n}</span>${bar(q,q.f)}${bar(q,q.w)}</div>`).join('')+
+  P.filter((q,k)=>!hid[k]).map(q=>`<div class="row"><span><img src="${q.i}" alt="">${q.n}</span>${bar(q,q.f)}${bar(q,q.w)}</div>`).join('')+
   `<div class="next"><span>Next reset</span><span>${nx.n} · ${nx.l} ${exact?'· '+fmtAt(nx.s):'in '+fmtLeft(nx.s)}</span></div>`;
  document.querySelectorAll('#menu [data-style]').forEach(b=>b.classList.toggle('on',+b.dataset.style===style));
  const m=Math.floor(lastUpd/60);$('upd').textContent=m<1?'Updated just now':`Updated ${m}m ago`;
  document.querySelectorAll('#menu [data-opt]').forEach(b=>b.classList.toggle('on',{weekly,exact,rem:showRem,icons}[b.dataset.opt]||false));
  document.querySelectorAll('#menu [data-place]').forEach(b=>b.classList.toggle('on',b.dataset.place===place));
+ document.querySelectorAll('#posSeg [data-pos]').forEach(b=>b.classList.toggle('on',b.dataset.pos===place));$('iconsTog').checked=icons;
 }
 function say(t,cls){const d=document.createElement('div');d.className='msg '+(cls||'');d.textContent=t;$('feed').appendChild(d);while($('feed').children.length>5)$('feed').firstChild.remove()}
-function reset(){P=START.map(p=>({...p}));sel=0;showRem=true;weekly=false;exact=false;style=2;detailKey='';pinned=false;$('bPin').classList.remove('on');$('desk').classList.remove('tried');tk.className='tk';tk.style.left='';tk.style.top='';tk.style.right='';place='top';icons=false;$('feed').innerHTML='<div class="msg">Hi! Send a prompt from the panel on the right. →</div>';build();buildStrip();layout();render()}
+function reset(){P=START.map(p=>({...p}));sel=0;showRem=true;weekly=false;exact=false;style=2;detailKey='';pinned=false;$('bPin').classList.remove('on');$('desk').classList.remove('tried');tk.className='tk';tk.style.left='';tk.style.top='';tk.style.right='';place='top';icons=false;hid=[false,false,false];$('feed').innerHTML='<div class="msg">Hi! Send a prompt from the panel on the right. →</div>';build();buildStrip();buildApps();layout();render()}
 
 const prompts=['Fix the login bug','Write tests for checkout','Explain this error','Refactor the API','Make the UI nicer'];
 START.forEach((p,k)=>{const a=document.createElement('button');a.className='act';a.innerHTML=`<img src="${p.i}" alt="">Send a prompt to ${p.n}<span>+${cost[k]}%</span>`;
@@ -685,6 +711,20 @@ function showZone(t,d){const z=$('snapzone');if(!t){z.classList.remove('on');ret
   else{setPlace('top');if(t!=='top'){tk.style.left=Math.max(200,Math.min(d.width-200,x))+'px';tk.style.top=Math.max(6,Math.min(d.height-80,y-20))+'px'}}
   setTimeout(()=>strip.moved=false,0)});
 })();
+/* ===== Playground controls for the newest app features ===== */
+let hid=[false,false,false];
+function buildApps(){
+ $('appsTog').innerHTML='';
+ P.forEach((p,k)=>{const l=document.createElement('label');l.className='tog';
+  l.innerHTML=`<input type="checkbox" ${hid[k]?'':'checked'}><span></span><img src="${p.i}" alt="">${p.n}`;
+  l.querySelector('input').onchange=e=>{
+   if(!e.target.checked&&hid.filter(h=>!h).length===1){e.target.checked=true;return}
+   hid[k]=!e.target.checked;if(hid[sel])sel=hid.findIndex(h=>!h);tk.classList.remove('compare');layout();render()};
+  $('appsTog').appendChild(l)});
+}
+$('posSeg').onclick=e=>{const b=e.target.closest('[data-pos]');if(!b)return;setPlace(b.dataset.pos);open(true);clearTimeout(leaveT);
+ leaveT=setTimeout(()=>{if(!pinned)open(false)},1600)};
+$('iconsTog').onchange=e=>{icons=e.target.checked;if(place==='top')setPlace('left');layout();render()};
 /* drag by the handle */
 (()=>{let sx,sy,ox,oy,drag=false;const desk=$('desk');
  $('grip').addEventListener('pointerdown',e=>{drag=true;$('grip').setPointerCapture(e.pointerId);const r=tk.getBoundingClientRect(),d=desk.getBoundingClientRect();
