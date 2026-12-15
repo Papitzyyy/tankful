@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Screen=System.Windows.Forms.Screen;
 using System.IO;
 using System.Windows.Media.Imaging;
@@ -12,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.6.0.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.7.0.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -63,13 +64,17 @@ using System.Globalization;
  static Brush GravityRing(double x,double y){
  return new DrawingBrush(gravityField){ViewportUnits=BrushMappingMode.Absolute,Viewport=new Rect(x-15,y-15,30,30),Opacity=.94};
  }
- static Brush B(string s){return (Brush)new BrushConverter().ConvertFromString(s);}
- static Color C(string s){return (Color)ColorConverter.ConvertFromString(s);}
+ // Brushes, colors and text layouts are reused across frames. Parsing them every frame cost
+ // most of the drawing time and fed the garbage collector, which caused stutters.
+ static Dictionary<string,Brush> brushes;
+ static Dictionary<string,Color> colorCache;
+ static Brush B(string s){Brush b;if(brushes==null)brushes=new Dictionary<string,Brush>();if(!brushes.TryGetValue(s,out b)){b=(Brush)new BrushConverter().ConvertFromString(s);b.Freeze();brushes[s]=b;}return b;}
+ static Color C(string s){Color c;if(colorCache==null)colorCache=new Dictionary<string,Color>();if(!colorCache.TryGetValue(s,out c))colorCache[s]=c=(Color)ColorConverter.ConvertFromString(s);return c;}
  static Point P(double x,double y){return new Point(x,y);}
  static double Clamp(double x,double a,double b){return Math.Max(a,Math.Min(b,x));}
  class Surface:FrameworkElement {
  public PapimeterAI owner;
- protected override void OnRender(DrawingContext g){owner.Paint(g);}
+ protected override void OnRender(DrawingContext g){long t0=PapimeterAI.Perf?Stopwatch.GetTimestamp():0;owner.Paint(g);if(PapimeterAI.Perf)PapimeterAI.RenderTicks+=Stopwatch.GetTimestamp()-t0;}
  }
  Surface canvas;
  int[] quota={-1,-1,-1,-1,-1,-1};
@@ -82,7 +87,8 @@ using System.Globalization;
  double custom=.64,dragX,dragScale,pulse;
  bool resizing,running;
  Stopwatch clock=new Stopwatch();
- double elapsed;
+ double elapsed,lastFrame=-1;
+ int paintCount;
  const double Medium=.80;
  double zoom=1;
  bool restoring,wasAbove;
@@ -102,7 +108,11 @@ using System.Globalization;
  }
  MenuItem sizes;
  void Frame(object sender,EventArgs args){
- double now=clock.Elapsed.TotalSeconds,dt=Math.Min(.05,now-elapsed);elapsed=now;
+ // Time each step by when the frame will be shown, so motion stays even at any refresh rate.
+ var re=args as RenderingEventArgs;double now=re!=null?re.RenderingTime.TotalSeconds:clock.Elapsed.TotalSeconds;
+ if(re!=null&&now==lastFrame)return;
+ double dt=lastFrame<0?1/120.0:Math.Max(0,Math.Min(.05,now-lastFrame));lastFrame=now;elapsed=clock.Elapsed.TotalSeconds;
+ PerfFrame(dt);
  if(spread!=paintGoal){
  spread=Clamp(spread+(paintGoal>spread?1:-1)*dt/.54,0,1);
  PaintBackdrop();canvas.InvalidateVisual();
@@ -122,7 +132,14 @@ using System.Globalization;
  UpdateMotion();
  if(!full||zoom==1||expand!=goal||blend<1||pulse>0)canvas.InvalidateVisual();
  }
- void StopMotion(){CompositionTarget.Rendering-=Frame;running=false;clock.Stop();}
+ // Optional frame log for tuning smoothness: set TANKFUL_PERF=1, stats go to %TEMP%\tankful-perf.txt.
+ internal static readonly bool Perf=Environment.GetEnvironmentVariable("TANKFUL_PERF")!=null;
+ internal static long RenderTicks;static int perfFrames;static double perfWorst,perfStart;
+ void PerfFrame(double dt){if(!Perf)return;if(perfFrames++==0)perfStart=clock.Elapsed.TotalSeconds;if(perfFrames>2&&dt>perfWorst)perfWorst=dt;}
+ void PerfFlush(){if(!Perf||perfFrames<3)return;double span=clock.Elapsed.TotalSeconds-perfStart;
+  try{File.AppendAllText(Path.Combine(Path.GetTempPath(),"tankful-perf.txt"),string.Format(CultureInfo.InvariantCulture,"frames={0} fps={1:0} worst={2:0.0}ms render={3:0.00}ms/frame\r\n",perfFrames,perfFrames/span,perfWorst*1000,RenderTicks*1000.0/Stopwatch.Frequency/perfFrames));}catch{}
+  perfFrames=0;perfWorst=0;RenderTicks=0;}
+ void StopMotion(){CompositionTarget.Rendering-=Frame;PerfFlush();running=false;clock.Stop();}
  void ResizeTo(double value){
  Top+=Y*scale;custom=Clamp(value,.52,1.45);size=3;Fit();
  foreach(MenuItem m in sizes.Items)m.IsChecked=false;
@@ -324,13 +341,27 @@ using System.Globalization;
  var result=BitmapSource.Create(w,h,96,96,PixelFormats.Bgr32,null,a,4*w);result.Freeze();return result;
  }catch{return null;}
  }
+ // Glass brushes and shadow pens are built once per theme and frozen, so each frame only
+ // references them instead of rebuilding and copying them to the render thread.
+ Brush[] glassBrushes;string glassKey;
+ static Pen[] shadowPens;static Transform[] shadowShifts;
+ static LinearGradientBrush Grad(Point a,Point b,double opacity,params object[] stops){var r=new LinearGradientBrush{StartPoint=a,EndPoint=b,Opacity=opacity};for(int i=0;i<stops.Length;i+=2)r.GradientStops.Add(new GradientStop(C((string)stops[i]),(double)stops[i+1]));r.Freeze();return r;}
+ Brush[] GlassBrushes(){
+  string key=light+"/"+glass;if(glassBrushes!=null&&glassKey==key)return glassBrushes;glassKey=key;
+  double op=light?(glass==0?.86:glass==1?.91:.97):(glass==0?.91:glass==1?.95:.98);
+  var rim=Grad(P(.14,0),P(.86,1),1,light?"#FFFFFFFF":"#91FFFFFF",0.0,light?"#9BFFFFFF":"#46FFFFFF",.37,light?"#816C7592":"#26FFFFFF",.60,light?"#F1FFFFFF":"#65FFFFFF",1.0);
+  return glassBrushes=new Brush[]{
+   Grad(P(.05,0),P(.91,1),op,light?"#FFFFFF":"#191A20",0.0,light?"#E8EBF3":"#07080A",.42,light?"#F9F9FC":"#111217",1.0),
+   Grad(P(0,0),P(.03,1),1,light?"#D9FFFFFF":"#23FFFFFF",0.0,light?"#43FFFFFF":"#07FFFFFF",.16,"#00FFFFFF",.52,light?"#46FFFFFF":"#0CFFFFFF",1.0),
+   Grad(P(0,.1),P(1,.85),1,"#00FFFFFF",.07,light?"#72FFFFFF":"#08FFFFFF",.21,"#00FFFFFF",.44,"#00FFFFFF",.81,light?"#62FFFFFF":"#0DFFFFFF",1.0),
+   rim};
+ }
+ Pen rimPen;Brush rimFor;
  void DrawGlass(DrawingContext g,Geometry shell){
  // A soft, rounded penumbra keeps the glass edge visible on bright and dark screens.
- for(int n=1;n<=8;n++){
- g.PushTransform(new TranslateTransform(0,n*.48));
- var shadow=B(n<=2?"#10030714":"#07030714");
- g.DrawGeometry(shadow,new Pen(shadow,n*1.22){LineJoin=PenLineJoin.Round},shell);g.Pop();
- }
+ if(shadowPens==null){shadowPens=new Pen[9];shadowShifts=new Transform[9];
+  for(int n=1;n<=8;n++){var sb=B(n<=2?"#10030714":"#07030714");var pen=new Pen(sb,n*1.22){LineJoin=PenLineJoin.Round};pen.Freeze();shadowPens[n]=pen;var tt=new TranslateTransform(0,n*.48);tt.Freeze();shadowShifts[n]=tt;}}
+ for(int n=1;n<=8;n++){g.PushTransform(shadowShifts[n]);g.DrawGeometry(shadowPens[n].Brush,shadowPens[n],shell);g.Pop();}
  g.PushClip(shell);
  // Fill the glass with blurred wallpaper; prevent sharp windows from bleeding through.
  g.DrawRectangle(B(light?"#D8DFF0":"#171820"),null,shell.Bounds);
@@ -342,32 +373,12 @@ using System.Globalization;
  double width=backdrop.PixelWidth*z,height=backdrop.PixelHeight*z;
  g.DrawImage(backdrop,new Rect((cx-Left-Width*.5)/s+W*.5-width*.5,(cy-Top-Height*.5)/s+(H+D)*.5-height*.5,width,height));
  }
- var tint=new LinearGradientBrush{StartPoint=P(.05,0),EndPoint=P(.91,1),Opacity=light?(glass==0?.86:glass==1?.91:.97):(glass==0?.91:glass==1?.95:.98)};
- tint.GradientStops.Add(new GradientStop(C(light?"#FFFFFF":"#191A20"),0));
- tint.GradientStops.Add(new GradientStop(C(light?"#E8EBF3":"#07080A"),.42));
- tint.GradientStops.Add(new GradientStop(C(light?"#F9F9FC":"#111217"),1));
- g.DrawRectangle(tint,null,shell.Bounds);
- var sheen=new LinearGradientBrush{StartPoint=P(0,0),EndPoint=P(.03,1)};
- sheen.GradientStops.Add(new GradientStop(C(light?"#D9FFFFFF":"#23FFFFFF"),0));
- sheen.GradientStops.Add(new GradientStop(C(light?"#43FFFFFF":"#07FFFFFF"),.16));
- sheen.GradientStops.Add(new GradientStop(C("#00FFFFFF"),.52));
- sheen.GradientStops.Add(new GradientStop(C(light?"#46FFFFFF":"#0CFFFFFF"),1));
- g.DrawRectangle(sheen,null,shell.Bounds);
- var shine=new LinearGradientBrush{StartPoint=P(0,.1),EndPoint=P(1,.85)};
- shine.GradientStops.Add(new GradientStop(C("#00FFFFFF"),.07));
- shine.GradientStops.Add(new GradientStop(C(light?"#72FFFFFF":"#08FFFFFF"),.21));
- shine.GradientStops.Add(new GradientStop(C("#00FFFFFF"),.44));
- shine.GradientStops.Add(new GradientStop(C("#00FFFFFF"),.81));
- shine.GradientStops.Add(new GradientStop(C(light?"#62FFFFFF":"#0DFFFFFF"),1));
- g.DrawRectangle(shine,null,shell.Bounds);
+ var gb=GlassBrushes();
+ g.DrawRectangle(gb[0],null,shell.Bounds);g.DrawRectangle(gb[1],null,shell.Bounds);g.DrawRectangle(gb[2],null,shell.Bounds);
  g.DrawRectangle(frost,null,shell.Bounds);
  g.Pop();
- var rim=new LinearGradientBrush{StartPoint=P(.14,0),EndPoint=P(.86,1)};
- rim.GradientStops.Add(new GradientStop(C(light?"#FFFFFFFF":"#91FFFFFF"),0));
- rim.GradientStops.Add(new GradientStop(C(light?"#9BFFFFFF":"#46FFFFFF"),.37));
- rim.GradientStops.Add(new GradientStop(C(light?"#816C7592":"#26FFFFFF"),.60));
- rim.GradientStops.Add(new GradientStop(C(light?"#F1FFFFFF":"#65FFFFFF"),1));
- g.DrawGeometry(null,new Pen(rim,1),shell);
+ if(rimFor!=gb[3]){rimPen=new Pen(gb[3],1);rimPen.Freeze();rimFor=gb[3];}
+ g.DrawGeometry(null,rimPen,shell);
  }
  // Surface coordinates are stable during hover. The window is larger than the idle strip.
  static readonly string[] styleNames={"Smooth line","Segmented","Minimal","Slim lines"};
@@ -682,7 +693,7 @@ using System.Globalization;
  else if(Top-r.Top<6)Top=r.Top+6;
  above=Top+Height>r.Bottom;Top-=Y*scale;UpdateMotion();canvas.InvalidateVisual();
  }
- void Animate(double v){goal=v;if(still&&full){zoom=1;restoring=false;}if(!still){if(!running){elapsed=0;clock.Restart();running=true;CompositionTarget.Rendering+=Frame;}}else{StopMotion();spread=paintGoal;PaintBackdrop();heightMix=blend=1;pulse=0;expand=v;slide=current;velocity=0;UpdateMotion();canvas.InvalidateVisual();}}
+ void Animate(double v){goal=v;if(still&&full){zoom=1;restoring=false;}if(!still){if(!running){elapsed=0;lastFrame=-1;clock.Restart();running=true;CompositionTarget.Rendering+=Frame;}}else{StopMotion();spread=paintGoal;PaintBackdrop();heightMix=blend=1;pulse=0;expand=v;slide=current;velocity=0;UpdateMotion();canvas.InvalidateVisual();}}
  static long Now(){return DateTimeOffset.UtcNow.ToUnixTimeSeconds();}
  long[] reset=new long[6],seen=new long[6],due=new long[3];
  bool[] busy=new bool[3],failed=new bool[3];
@@ -724,8 +735,8 @@ using System.Globalization;
  string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
  string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
  string[] options={
-  Path.Combine(local,@"Programs\Antigravity IDE\Antigravity IDE.exe"),
   Path.Combine(pf,@"nodejs\node.exe"),
+  Path.Combine(local,@"Programs\Antigravity IDE\Antigravity IDE.exe"),
   Path.Combine(local,@"Programs\Microsoft VS Code\Code.exe"),
   Path.Combine(pf,@"Microsoft VS Code\Code.exe"),
   Path.Combine(local,@"Programs\cursor\Cursor.exe"),
@@ -844,9 +855,16 @@ using System.Globalization;
  string Lift {get{return light?"#B8FFFFFF":"#1BFFFFFF";}}
  string Track {get{return light?"#24232B38":"#33FFFFFF";}}
  string Alive {get{return light?"#0D8151":"#78DEAB";}}
+ static readonly FontFamily family=new FontFamily("Segoe UI Variable Text, Segoe UI");
+ static readonly Dictionary<int,Typeface> faces=new Dictionary<int,Typeface>();
+ readonly Dictionary<string,FormattedText> texts=new Dictionary<string,FormattedText>();
+ static Typeface Font(int weight){Typeface f;if(!faces.TryGetValue(weight,out f))faces[weight]=f=new Typeface(family,FontStyles.Normal,FontWeight.FromOpenTypeWeight(weight),FontStretches.Normal);return f;}
+ double dipCache;int dipFrame=-1;
+ double Dip(){if(dipFrame!=paintCount){dipCache=VisualTreeHelper.GetDpi(canvas).PixelsPerDip;dipFrame=paintCount;}return dipCache;}
  double Label(DrawingContext g,string s,double x,double cy,double size,string color,int weight=400,int align=0){
- var font=new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"),FontStyles.Normal,FontWeight.FromOpenTypeWeight(weight),FontStretches.Normal);
- var text=new FormattedText(s,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,font,size,B(color),VisualTreeHelper.GetDpi(canvas).PixelsPerDip);
+ var font=Font(weight);double dip=Dip();string key=s+"\u0001"+size+"\u0001"+color+"\u0001"+weight+"\u0001"+dip;
+ FormattedText text;if(!texts.TryGetValue(key,out text)){if(texts.Count>800)texts.Clear();
+ texts[key]=text=new FormattedText(s,CultureInfo.InvariantCulture,FlowDirection.LeftToRight,font,size,B(color),dip);}
  g.DrawText(text,P(x-text.Width*align/2,cy-text.Height/2));
  return text.Width;
  }
@@ -1051,7 +1069,7 @@ using System.Globalization;
  }
  shape.Freeze();return shape;
  }
- void Paint(DrawingContext g){
+ void Paint(DrawingContext g){paintCount++;
  if(spread==paintGoal){PaintLayer(g);return;}
  bool target=light;
  try{
@@ -1130,5 +1148,5 @@ using System.Globalization;
  }
  g.Pop();
  }
- [STAThread]public static void Main(){bool fresh;using(var mutex=new Mutex(true,demo?"PapimeterShowcase":"PapimeterAISingleInstance",out fresh)){if(fresh)new Application().Run(new PapimeterAI());}}
+ [STAThread]public static void Main(){System.Runtime.GCSettings.LatencyMode=System.Runtime.GCLatencyMode.SustainedLowLatency;bool fresh;using(var mutex=new Mutex(true,demo?"PapimeterShowcase":"PapimeterAISingleInstance",out fresh)){if(fresh)new Application().Run(new PapimeterAI());}}
 }
