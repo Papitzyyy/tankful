@@ -1294,11 +1294,14 @@ using System.Globalization;
  centered=false;if(canvas!=null)canvas.Width=W;
  scale=Math.Max(1,Factor());Left=x-W*scale/2;Top=r.Top;return;
  }
- if(x-r.Left<=near||r.Right-x<=near){
- int s=x-r.Left<=near?1:2;
+ // A side strip being moved up or down: judge by where the strip lands, not the mouse,
+ // so grabbing it anywhere keeps it on the edge.
+ bool wasSide=Side;double ex=wasSide?Left+(StripX+SW/2)*scale:x,en=wasSide?SW*scale/2+48:near;
+ if(ex-r.Left<=en||r.Right-ex<=en){
+ int s=ex-r.Left<=en?1:2;bool keep=wasSide&&s==side;
  if(side!=s){side=s;centered=false;attach=false;if(notchMode!=null)notchMode.IsChecked=false;UpdateSideMenu();}
  if(canvas!=null)canvas.Width=SideWidth;
- Left=x-(StripX+SW/2)*scale;Top=y-StripH*scale/2;return;
+ if(!keep){Left=x-(StripX+SW/2)*scale;Top=y-StripH*scale/2;}return;
  }
  if(side!=0){side=0;UpdateSideMenu();attach=false;centered=false;if(notchMode!=null)notchMode.IsChecked=false;Left=x-W*scale/2;Top=y-H*scale/2;}
  }
