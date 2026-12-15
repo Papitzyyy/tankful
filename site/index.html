@@ -179,7 +179,11 @@ h2{font-size:clamp(30px,4.6vw,50px);letter-spacing:-.035em;line-height:1.05;font
  --t1:#FFFFFF;--t2:#E8EBF3;--t3:#F9F9FC;border-color:rgba(108,117,146,.35);box-shadow:0 18px 50px -16px rgba(30,40,70,.35),inset 0 1px 0 #fff}
 .strip.light .pv .ring::after{background:#22242B}
 .strip.light img[src="PapiCodex.png"]{filter:invert(1)}
-.strip.dragging{transition:none;cursor:grabbing}
+.desk .top,.desk .grip,.strip{touch-action:none;user-select:none;cursor:grab}
+.grip{position:relative}
+.grip::after{content:"";position:absolute;inset:-7px -15px}
+.desk.moving .tk,.desk.moving .strip{transition:none;will-change:translate;cursor:grabbing}
+.desk.moving .tk *,.desk.moving .strip *{cursor:grabbing}
 .strip .pv{padding:3px 12px 3px 3px;font-size:15px}
 .strip.icons .pv{padding:3px}.strip.icons .pv span{display:none}
 .desk.sided .strip{display:flex}
@@ -244,7 +248,11 @@ h2{font-size:clamp(30px,4.6vw,50px);letter-spacing:-.035em;line-height:1.05;font
 .pv img[src="PapiCodex.png"]{filter:none!important}
 
 /* side controls */
-.ctrl{border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.ctrl{border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.ctrl summary{cursor:pointer;font-size:14px;font-weight:600}
+.ctrl details[open] summary{margin-bottom:12px}
+.ctrl .reset{padding:5px}
+.ctrl .act:focus-visible,.ctrl .reset:focus-visible,.posseg button:focus-visible{outline:2px solid currentColor}
 .ctrl h3{font-size:15px;font-weight:600}
 .ctrl small{color:var(--sub);font-size:13px;display:block;margin-top:2px}
 .grp{display:flex;flex-direction:column;gap:8px}
@@ -257,7 +265,7 @@ h2{font-size:clamp(30px,4.6vw,50px);letter-spacing:-.035em;line-height:1.05;font
 .tips b{color:var(--ink);font-weight:600}
 .reset{all:unset;cursor:pointer;text-align:center;font-size:13px;color:var(--sub);padding:8px;border-radius:12px}
 .reset:hover{color:var(--ink)}
-.newbox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--glass2);border:1px solid var(--edge)}
+.newbox{display:flex;flex-direction:column;gap:10px;padding-top:14px;border-top:1px solid var(--edge)}
 .new{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:linear-gradient(90deg,#FF883D,#777ED4);color:#fff;vertical-align:2px;margin-left:4px}
 .posseg{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:999px;background:var(--glass2);border:1px solid var(--edge)}
 .posseg button{all:unset;cursor:pointer;text-align:center;padding:7px 0;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);transition:background .25s,color .25s}
@@ -436,27 +444,25 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
    </div>
 
    <aside class="ctrl glass">
-    <div><h3>Use your AI</h3><small>Each prompt uses part of your limit.</small></div>
+    <h3>Simulate a prompt</h3>
     <div class="grp" id="acts"></div>
     <div class="newbox">
-     <div><h3>Layout <span class="new">New</span></h3><small>Top of the screen, or a strip on the side.</small></div>
+     <h3>Position</h3>
      <div class="posseg" id="posSeg"><button data-pos="top">Top</button><button data-pos="left">Left</button><button data-pos="right">Right</button></div>
-     <label class="tog"><input type="checkbox" id="iconsTog"><span></span>Side: icons only</label>
-     <small class="hint">Or just drag it: drop it on an edge for the side strip, at the top for the bar.</small>
+     <label class="tog"><input type="checkbox" id="iconsTog"><span></span>Side icons only</label>
     </div>
     <div class="newbox">
-     <div><h3>Your apps <span class="new">New</span></h3><small>Apps you don't have are hidden. No login: it reads the apps you're signed in to.</small></div>
-     <div class="apps" id="appsTog"></div>
+     <details><summary>Visible apps</summary>
+      <div class="apps" id="appsTog"></div>
+     </details>
+     <details><summary>Quick tips</summary>
+      <ul class="tips">
+       <li>Hover over an app to preview it. Click to pin.</li>
+       <li>Drag the header or handle to an edge to snap it there.</li>
+       <li>Use the sliders to change style or Compare to see all apps.</li>
+      </ul>
+     </details>
     </div>
-    <ul class="tips">
-     <li><b>Hover</b> the widget to open it. Move away and it tucks back in.</li>
-     <li><b>Hover an icon</b> to switch apps. <b>Click</b> to pin it open.</li>
-     <li><b>⚙ sliders</b> switches between the 4 display styles.</li>
-     <li><b>Compare</b> shows all three at once.</li>
-     <li><b>☀</b> switches the widget's theme.</li>
-     <li><b>–</b> shrinks it to the top bar.</li>
-     <li><b>Drag it</b> by the handle or the side strip. Drop it on an edge or the top to switch layout.</li>
-    </ul>
     <button class="reset" id="rst">↺ Reset demo</button>
    </aside>
   </div>
@@ -558,7 +564,7 @@ const STYLES=['Smooth line','Segmented','Minimal','Slim lines'];
 let style=2,pinned=false,detailKey='';
 const clockSvg='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg>';
 function pin(on){pinned=on;$('bPin').classList.toggle('on',on);if(on)open(true)}
-function open(on){tk.classList.toggle('open',on);if(on)$('desk').classList.add('tried')}
+function open(on){if(drag&&(!on||drag.moved))return;tk.classList.toggle('open',on);if(on)$('desk').classList.add('tried')}
 function build(){
  $('pills').innerHTML='';
  P.forEach((p,k)=>{const b=document.createElement('button');b.className='pv';
@@ -619,7 +625,7 @@ function say(t,cls){const d=document.createElement('div');d.className='msg '+(cl
 function reset(){P=START.map(p=>({...p}));sel=0;showRem=true;weekly=false;exact=false;style=2;detailKey='';pinned=false;$('bPin').classList.remove('on');$('desk').classList.remove('tried');tk.className='tk';tk.style.left='';tk.style.top='';tk.style.right='';place='top';icons=false;hid=[false,false,false];$('feed').innerHTML='<div class="msg">Hi! Send a prompt from the panel on the right. →</div>';build();buildStrip();buildApps();layout();render()}
 
 const prompts=['Fix the login bug','Write tests for checkout','Explain this error','Refactor the API','Make the UI nicer'];
-START.forEach((p,k)=>{const a=document.createElement('button');a.className='act';a.innerHTML=`<img src="${p.i}" alt="">Send a prompt to ${p.n}<span>+${cost[k]}%</span>`;
+START.forEach((p,k)=>{const a=document.createElement('button');a.className='act';a.innerHTML=`<img src="${p.i}" alt="">${p.n}<span>+${cost[k]}%</span>`;
  a.onclick=()=>{sel=k;tk.classList.remove('compare','mini');const q=P[k];
   if(q.f>=100){say(`⚠ You've hit your ${q.n} limit. ${resetTxt(q.r5)}.`,'warn');render();return}
   say(prompts[Math.floor(Math.random()*prompts.length)],'me');
@@ -687,7 +693,7 @@ function layout(){
  const dh=desk.clientHeight;sideY=Math.max(12,Math.min(dh-strip.offsetHeight-12,sideY));
  strip.style.top=sideY+'px';strip.style.left=place==='left'?'12px':'auto';strip.style.right=place==='right'?'12px':'auto';
  const gap=12+strip.offsetWidth+10;
- tk.style.top=sideY+'px';tk.style.left=place==='left'?gap+'px':'';tk.style.right=place==='right'?gap+'px':'';
+ tk.style.top=Math.min(sideY,Math.max(8,dh-355))+'px';tk.style.left=place==='left'?gap+'px':'';tk.style.right=place==='right'?gap+'px':'';
 }
 function setPlace(p,y){place=p;if(y!=null)sideY=y;if(p==='top'){tk.style.left='';tk.style.top=''}layout();render()}
 strip.addEventListener('mouseleave',()=>{leaveT=setTimeout(()=>{if(!pinned&&!$('menu').classList.contains('open'))open(false)},350)});
@@ -696,21 +702,78 @@ function snapTarget(x,y,d){const e=70;return x<e?'left':x>d.width-e?'right':y<50
 function showZone(t,d){const z=$('snapzone');if(!t){z.classList.remove('on');return}
  Object.assign(z.style,t==='top'?{left:'30%',width:'40%',top:'8px',height:'52px'}:{left:t==='left'?'6px':'',right:t==='right'?'6px':'',width:'70px',top:'8px',height:(d.height-16)+'px'});
  if(t==='left')z.style.right='';if(t==='right')z.style.left='auto';if(t==='top')z.style.right='';z.classList.add('on')}
-(()=>{let sx,sy,oy,ox,drag=false;const desk=$('desk');
- strip.addEventListener('pointerdown',e=>{drag=true;strip.moved=false;strip.setPointerCapture(e.pointerId);sx=e.clientX;sy=e.clientY;oy=sideY;
-  const r=strip.getBoundingClientRect(),d=desk.getBoundingClientRect();ox=r.left-d.left});
- strip.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;
-  if(!strip.moved&&Math.hypot(dx,dy)<5)return;
-  if(!strip.moved){strip.moved=true;strip.classList.add('dragging');if(!pinned)open(false)}
-  const d=desk.getBoundingClientRect();strip.style.right='auto';strip.style.left=(ox+dx)+'px';sideY=oy+dy;strip.style.top=sideY+'px';
-  showZone(snapTarget(e.clientX-d.left,e.clientY-d.top,d),d)});
- strip.addEventListener('pointerup',e=>{if(!drag)return;drag=false;strip.classList.remove('dragging');showZone(null);
-  if(!strip.moved)return;const d=desk.getBoundingClientRect(),x=e.clientX-d.left,y=e.clientY-d.top;
-  const t=snapTarget(x,y,d);
-  if(t==='left'||t==='right')setPlace(t);
-  else{setPlace('top');if(t!=='top'){tk.style.left=Math.max(200,Math.min(d.width-200,x))+'px';tk.style.top=Math.max(6,Math.min(d.height-80,y-20))+'px'}}
-  setTimeout(()=>strip.moved=false,0)});
-})();
+let drag=null;
+const deskArea=$('desk');
+const bound=(n,max)=>Math.max(0,Math.min(n,max));
+function startDrag(e){
+ if(drag||!e.isPrimary||e.button!==0||e.target.closest('button:not(.pv)'))return;
+ clearTimeout(leaveT);
+ const handle=e.currentTarget,bar=handle===strip?strip:tk;
+ const d=deskArea.getBoundingClientRect(),r=bar.getBoundingClientRect();
+ drag={handle,bar,id:e.pointerId,x:e.clientX,y:e.clientY,d,r,startLeft:r.left-d.left,startTop:r.top-d.top};
+}
+function drawDrag(g){
+ const {r,bar}=g;
+ const d=g.d=deskArea.getBoundingClientRect();
+ g.frame=0;
+ g.left=bound(r.left-d.left+g.dx,d.width-r.width);
+ g.top=bound(r.top-d.top+g.dy,d.height-r.height);
+ bar.style.translate=(g.left-g.startLeft)+'px '+(g.top-g.startTop)+'px';
+ const zone=snapTarget(g.x+g.dx-d.left,g.y+g.dy-d.top,d);
+ if(zone!==g.zone){g.zone=zone;showZone(zone,d)}
+}
+function moveDrag(e){
+ const g=drag;if(!g||g.id!==e.pointerId)return;
+ g.dx=e.clientX-g.x;g.dy=e.clientY-g.y;
+ if(!g.moved){
+  if(Math.hypot(g.dx,g.dy)<5)return;
+  g.moved=true;g.handle.setPointerCapture(g.id);
+  deskArea.classList.add('moving');
+  if(g.bar===strip)tk.classList.remove('open');
+ }
+ if(!g.frame)g.frame=requestAnimationFrame(()=>drawDrag(g));
+}
+function finishDrag(e,cancel=false){
+ const g=drag;if(!g||e.pointerId!=null&&g.id!==e.pointerId)return;
+ drag=null;
+ if(g.frame)cancelAnimationFrame(g.frame);
+ if(!g.moved)return;
+ if(g.handle.hasPointerCapture(g.id))g.handle.releasePointerCapture(g.id);
+ if(!cancel){
+  g.dx=e.clientX-g.x;g.dy=e.clientY-g.y;drawDrag(g);
+  const {zone,d,bar}=g;
+  if(zone==='left'||zone==='right')setPlace(zone,bar===strip?g.top:e.clientY-d.top-20);
+  else{
+   if(place!=='top'||zone==='top')setPlace('top');
+   if(!zone){
+    const r=tk.getBoundingClientRect();
+    const scale=r.width/tk.offsetWidth;
+    const width=Math.min(d.width,430*scale);
+    const height=Math.max(r.height,320*scale);
+    const x=bar===strip?e.clientX-d.left-r.width/2:g.left;
+    const y=bar===strip?e.clientY-d.top-20:g.top;
+    tk.style.left=(bound(x+r.width/2-width/2,d.width-width)+width/2)+'px';
+    tk.style.top=bound(y,d.height-height)+'px';
+   }
+  }
+  const block=ev=>{ev.preventDefault();ev.stopImmediatePropagation()};
+  window.addEventListener('click',block,true);
+  setTimeout(()=>window.removeEventListener('click',block,true),0);
+ }
+ g.bar.style.translate='';showZone(null);
+ if(pinned)open(true);
+ deskArea.classList.remove('moving');
+ if(!pinned&&!tk.matches(':hover')&&!strip.matches(':hover'))leaveT=setTimeout(()=>open(false),350);
+}
+for(const handle of [strip,$('grip'),tk.querySelector('.top')]){
+ handle.addEventListener('pointerdown',startDrag);
+ handle.addEventListener('dragstart',e=>e.preventDefault());
+ handle.addEventListener('lostpointercapture',e=>{if(e.target===handle&&drag?.handle===handle&&drag.moved)finishDrag(e,true)});
+}
+window.addEventListener('pointermove',moveDrag);
+window.addEventListener('pointerup',e=>finishDrag(e));
+for(const type of ['pointercancel','blur','resize'])window.addEventListener(type,e=>finishDrag(e,true));
+window.addEventListener('keydown',e=>{if(e.key==='Escape')finishDrag(e,true)},true);
 /* ===== Playground controls for the newest app features ===== */
 let hid=[false,false,false];
 function buildApps(){
@@ -725,16 +788,6 @@ function buildApps(){
 $('posSeg').onclick=e=>{const b=e.target.closest('[data-pos]');if(!b)return;setPlace(b.dataset.pos);open(true);clearTimeout(leaveT);
  leaveT=setTimeout(()=>{if(!pinned)open(false)},1600)};
 $('iconsTog').onchange=e=>{icons=e.target.checked;if(place==='top')setPlace('left');layout();render()};
-/* drag by the handle */
-(()=>{let sx,sy,ox,oy,drag=false;const desk=$('desk');
- $('grip').addEventListener('pointerdown',e=>{drag=true;$('grip').setPointerCapture(e.pointerId);const r=tk.getBoundingClientRect(),d=desk.getBoundingClientRect();
-  sx=e.clientX;sy=e.clientY;ox=r.left-d.left+r.width/2;oy=r.top-d.top});
- $('grip').addEventListener('pointermove',e=>{if(!drag)return;const d=desk.getBoundingClientRect(),w=tk.offsetWidth/2;
-  tk.style.left=Math.min(d.width-w,Math.max(w,ox+e.clientX-sx))+'px';tk.style.top=Math.min(d.height-80,Math.max(6,oy+e.clientY-sy))+'px';
-  showZone(snapTarget(e.clientX-d.left,e.clientY-d.top,d),d)});
- $('grip').addEventListener('pointerup',e=>{if(!drag)return;drag=false;showZone(null);const d=desk.getBoundingClientRect(),t=snapTarget(e.clientX-d.left,e.clientY-d.top,d);
-  if(t==='left'||t==='right')setPlace(t,e.clientY-d.top-20);else if(t==='top'){tk.style.top=''}});
-})();
 
 $('rst').onclick=reset;
 setInterval(()=>{lastUpd++;P.forEach(p=>{p.r5=Math.max(0,p.r5-1);p.rw=Math.max(0,p.rw-1);if(!p.r5){p.f=0;p.r5=300*60}});render()},1000);
