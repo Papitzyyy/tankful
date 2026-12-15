@@ -508,7 +508,7 @@ using System.Globalization;
  // Stay in front: other always-on-top windows (taskbar, other apps) can cover it, so re-assert twice a second.
  var front=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(500)};
  front.Tick+=delegate{
- if(WindowState==WindowState.Minimized||canvas.ContextMenu.IsOpen)return;
+ if(WindowState==WindowState.Minimized||canvas.ContextMenu.IsOpen||dragging||resizing||held)return;
  var hwnd=new System.Windows.Interop.WindowInteropHelper(this).Handle;
  if(hwnd!=IntPtr.Zero)SetWindowPos(hwnd,new IntPtr(-1),0,0,0,0,0x0001|0x0002|0x0010|0x0200);
  };
@@ -531,7 +531,10 @@ using System.Globalization;
  if(held&&e.LeftButton==MouseButtonState.Pressed&&!full&&(p-down).Length>5){
  held=false;press=-1;canvas.ReleaseMouseCapture();
  double x0=Left,y0=Top;
- dragging=true;try{DragMove();}catch(InvalidOperationException){}finally{
+ dragging=true;
+ // Close the panel at once so nothing animates while the window moves (no flicker).
+ if(!pinned){StopMotion();hot=-1;goal=expand=velocity=0;slide=Slot(current);UpdateMotion();canvas.InvalidateVisual();}
+ try{DragMove();}catch(InvalidOperationException){}finally{
  dragging=false;
  if(Math.Abs(Left-x0)+Math.Abs(Top-y0)>2)centered=false;
  DropSnap();
