@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
@@ -168,6 +168,30 @@ h2{font-size:clamp(30px,4.6vw,50px);letter-spacing:-.035em;line-height:1.05;font
 .hover-hint svg{width:16px;height:16px}
 @keyframes nudge{50%{transform:translate(-50%,-4px)}}
 .desk.tried .hover-hint{opacity:0}
+/* ===== Side layout (like the app's Position > Left side / Right side) ===== */
+.strip{--ink:#FAFAFC;--wsub:#CACBD4;--lift:rgba(255,255,255,.106);--wtrack:rgba(255,255,255,.2);--selected:#393A40;--claude:#FF883D;--sheet:#1D1E22;
+ --t1:#191A20;--t2:#07080A;--t3:#111217;--rim:rgba(255,255,255,.4);
+ position:absolute;z-index:6;display:none;flex-direction:column;gap:4px;padding:7px 6px;border-radius:22px;color:var(--ink);cursor:grab;touch-action:none;
+ background:linear-gradient(180deg,var(--t1),var(--t2) 42%,var(--t3));border:1px solid var(--rim);
+ box-shadow:0 18px 50px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(24px);
+ transition:left .35s var(--ease),right .35s var(--ease),top .35s var(--ease),background .5s}
+.strip.light{--ink:#101116;--wsub:#474B58;--lift:rgba(255,255,255,.72);--wtrack:rgba(35,43,56,.14);--selected:#E1E4ED;--claude:#EA5D10;--sheet:#F8F8FB;
+ --t1:#FFFFFF;--t2:#E8EBF3;--t3:#F9F9FC;border-color:rgba(108,117,146,.35);box-shadow:0 18px 50px -16px rgba(30,40,70,.35),inset 0 1px 0 #fff}
+.strip.light .pv .ring::after{background:#22242B}
+.strip.light img[src="PapiCodex.png"]{filter:invert(1)}
+.strip.dragging{transition:none;cursor:grabbing}
+.strip .pv{padding:3px 12px 3px 3px;font-size:15px}
+.strip.icons .pv{padding:3px}.strip.icons .pv span{display:none}
+.desk.sided .strip{display:flex}
+.tk.side{transform:scale(var(--sc,1));transition:opacity .3s var(--ease),transform .4s var(--ease)}
+.tk.side.sl{transform-origin:top left}.tk.side.sr{left:auto;transform-origin:top right}
+.tk.side .pills{visibility:hidden}
+.tk.side:not(.open){opacity:0;pointer-events:none}
+.tk.side.sl:not(.open){transform:translateX(-16px) scale(var(--sc,1))}
+.tk.side.sr:not(.open){transform:translateX(16px) scale(var(--sc,1))}
+.desk.sided .hover-hint{left:auto;right:auto;top:auto;bottom:16px;transform:none;animation:none;width:100%;justify-content:center}
+.snapzone{position:absolute;z-index:4;pointer-events:none;border-radius:20px;border:2px dashed var(--accent,#7aa7ff);opacity:0;transition:opacity .2s}
+.snapzone.on{opacity:.6}
 
 /* display style 0/1: two columns with big numbers */
 .cols{display:grid;grid-template-columns:1fr 1fr;padding:6px 0 4px}
@@ -321,9 +345,9 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
  <p class="lead reveal">A tiny glass widget at the top of your screen that shows your Claude, Codex and Antigravity limits, and when they reset.</p>
  <div class="cta-row reveal">
   <a class="btn btn-lg" href="https://github.com/Papitzyyy/tankful/releases/latest/download/Tankful-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download for Windows</a>
-  <a class="btn btn-ghost glass" href="#play">Try it first â†“</a>
+  <a class="btn btn-ghost glass" href="#play">Try it first ↓</a>
  </div>
- <p class="meta reveal">Version 2.8 Â· Under 1 MB Â· No account needed</p>
+ <p class="meta reveal">Version 2.9.8 · Under 1 MB · No account needed</p>
 </header>
 
 <section id="play">
@@ -336,6 +360,8 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
 
   <div class="pg reveal">
    <div class="desk" id="desk">
+    <div class="strip" id="strip" title="Drag along the edge, or to the top"></div>
+    <div class="snapzone" id="snapzone"></div>
     <div class="tk" id="tk">
      <div class="shell" id="shell">
       <div class="spread" id="spread"></div>
@@ -345,14 +371,19 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
        <button class="ib" id="bMore" aria-label="More"><span class="tip">More</span><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
       </div>
       <div class="menu" id="menu">
-       <button data-opt="weekly">Show weekly rings <span class="ck">âœ“</span></button>
-       <button data-opt="exact">Show exact reset time <span class="ck">âœ“</span></button>
-       <button data-opt="rem">Show remaining <span class="ck">âœ“</span></button>
+       <button data-opt="weekly">Show weekly rings <span class="ck">✓</span></button>
+       <button data-opt="exact">Show exact reset time <span class="ck">✓</span></button>
+       <button data-opt="rem">Show remaining <span class="ck">✓</span></button>
        <div class="sub2">Display style</div>
-       <button data-style="0">Smooth line <span class="ck">âœ“</span></button>
-       <button data-style="1">Segmented <span class="ck">âœ“</span></button>
-       <button data-style="2">Minimal <span class="ck">âœ“</span></button>
-       <button data-style="3">Slim lines <span class="ck">âœ“</span></button>
+       <button data-style="0">Smooth line <span class="ck">✓</span></button>
+       <button data-style="1">Segmented <span class="ck">✓</span></button>
+       <button data-style="2">Minimal <span class="ck">✓</span></button>
+       <button data-style="3">Slim lines <span class="ck">✓</span></button>
+       <div class="sub2">Position (or drag it to an edge)</div>
+       <button data-place="top">Top of screen <span class="ck">✓</span></button>
+       <button data-place="left">Left side <span class="ck">✓</span></button>
+       <button data-place="right">Right side <span class="ck">✓</span></button>
+       <button data-opt="icons">Side: icons only <span class="ck">✓</span></button>
        <button data-opt="quit">Quit Tankful <span></span></button>
       </div>
       <div class="body"><div>
@@ -384,7 +415,7 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
 
     <div class="win glass">
      <div class="dots"><i></i><i></i><i></i></div>
-     <div class="feed" id="feed"><div class="msg">Hi! Send a prompt from the panel on the right. â†’</div></div>
+     <div class="feed" id="feed"><div class="msg">Hi! Send a prompt from the panel on the right. →</div></div>
     </div>
     <div class="taskbar glass"><i></i><img src="claude.png" alt=""><img src="PapiCodex.png" alt=""><img src="antigravity.png" alt=""><i></i></div>
    </div>
@@ -395,13 +426,13 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
     <ul class="tips">
      <li><b>Hover</b> the widget to open it. Move away and it tucks back in.</li>
      <li><b>Hover an icon</b> to switch apps. <b>Click</b> to pin it open.</li>
-     <li><b>âš™ sliders</b> switches between the 4 display styles.</li>
+     <li><b>⚙ sliders</b> switches between the 4 display styles.</li>
      <li><b>Compare</b> shows all three at once.</li>
-     <li><b>â˜€</b> switches the widget's theme.</li>
-     <li><b>â€“</b> shrinks it to the top bar.</li>
+     <li><b>☀</b> switches the widget's theme.</li>
+     <li><b>–</b> shrinks it to the top bar.</li>
      <li><b>Drag the handle</b> to move it.</li>
     </ul>
-    <button class="reset" id="rst">â†º Reset demo</button>
+    <button class="reset" id="rst">↺ Reset demo</button>
    </aside>
   </div>
  </div>
@@ -426,7 +457,7 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
 
 <section style="padding-top:0">
  <div class="wrap">
-  <p class="setup reveal">Download<span>â†’</span>click OK<span>â†’</span>look up. <em>That's the setup.</em></p>
+  <p class="setup reveal">Download<span>→</span>click OK<span>→</span>look up. <em>That's the setup.</em></p>
  </div>
 </section>
 
@@ -438,7 +469,7 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
    <details><summary>Which apps does it work with?</summary><p>Claude, Codex and Antigravity. Be signed in to them on the same PC.</p></details>
    <details><summary>Does it send my data anywhere?</summary><p>No. Tankful only asks those apps for your own usage and shows it on your PC. Nothing is sent to us.</p></details>
    <details><summary>Is it really free?</summary><p>Yes. No sign-up, no ads, no trial.</p></details>
-   <details><summary>How do I remove it?</summary><p>Click â‹¯ on the widget and choose Quit Tankful. To remove it fully, delete the PapimeterAI folder in %LOCALAPPDATA%\Programs.</p></details>
+   <details><summary>How do I remove it?</summary><p>Click ⋯ on the widget and choose Quit Tankful. To remove it fully, delete the PapimeterAI folder in %LOCALAPPDATA%\Programs.</p></details>
   </div>
  </div>
 </section>
@@ -466,7 +497,7 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
  </div>
  <p class="req">Needs Windows 10 or 11, plus the AI apps you want to track (Claude Code, Codex or Antigravity).</p>
 </div></div>
-<footer>Â© 2026 Tankful</footer>
+<footer>© 2026 Tankful</footer>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -527,7 +558,8 @@ function buildDetail(p){
    <b>${j?'Weekly':'5 hours'}</b><span class="r" data-j="${j}" data-f="rs"></span><span class="v" data-j="${j}" data-f="pct"></span></div>`).join('');
 }
 function render(){
- [...$('pills').children].forEach((b,k)=>{const p=P[k],u=weekly?p.w:p.f;
+ strip.classList.toggle('light',tk.classList.contains('light'));
+ [...$('pills').children,...strip.children].forEach((b,i)=>{const k=i%P.length,p=P[k],u=weekly?p.w:p.f;
   const r=b.firstChild;r.className='ring'+(p.grav?' grav':'');if(!p.grav)r.style.setProperty('--col',p.col);r.style.setProperty('--v',shown(u));
   b.lastChild.textContent=shown(u)+'%';b.classList.toggle('sel',k===sel&&!tk.classList.contains('compare'))});
  const p=P[sel];
@@ -546,26 +578,27 @@ function render(){
    case 'seg':[...el.children].forEach((c,n)=>{c.classList.toggle('lit',n<Math.round(v/5));if(p.grav)c.style.background=n<Math.round(v/5)?`hsl(${215-n*11} 80% 60%)`:''});break;
   }});
  $('bRem').classList.toggle('on',showRem);$('bUsed').classList.toggle('on',!showRem);
- $('setTip').textContent='Display style Â· Next is '+STYLES[(style+1)%4];
+ $('setTip').textContent='Display style · Next is '+STYLES[(style+1)%4];
  const bar=(q,u)=>`<span class="mb" style="--col:${q.col||'#328AFF'}"><i><b class="${q.grav?'grav-fill':''}" style="--v:${shown(u)}"></b></i>${shown(u)}%</span>`;
  let nx=null;P.forEach(q=>[[q.r5,'5-hour limit'],[q.rw,'Weekly limit']].forEach(([s,l])=>{if(!nx||s<nx.s)nx={s,l,n:q.n}}));
  $('cmp').innerHTML=`<div class="sh"><div class="nm">All providers</div></div><div class="hd"><span>Provider</span><span>5 hours</span><span>Weekly</span></div>`+
   P.map(q=>`<div class="row"><span><img src="${q.i}" alt="">${q.n}</span>${bar(q,q.f)}${bar(q,q.w)}</div>`).join('')+
-  `<div class="next"><span>Next reset</span><span>${nx.n} Â· ${nx.l} ${exact?'Â· '+fmtAt(nx.s):'in '+fmtLeft(nx.s)}</span></div>`;
+  `<div class="next"><span>Next reset</span><span>${nx.n} · ${nx.l} ${exact?'· '+fmtAt(nx.s):'in '+fmtLeft(nx.s)}</span></div>`;
  document.querySelectorAll('#menu [data-style]').forEach(b=>b.classList.toggle('on',+b.dataset.style===style));
  const m=Math.floor(lastUpd/60);$('upd').textContent=m<1?'Updated just now':`Updated ${m}m ago`;
- document.querySelectorAll('#menu [data-opt]').forEach(b=>b.classList.toggle('on',{weekly,exact,rem:showRem}[b.dataset.opt]||false));
+ document.querySelectorAll('#menu [data-opt]').forEach(b=>b.classList.toggle('on',{weekly,exact,rem:showRem,icons}[b.dataset.opt]||false));
+ document.querySelectorAll('#menu [data-place]').forEach(b=>b.classList.toggle('on',b.dataset.place===place));
 }
 function say(t,cls){const d=document.createElement('div');d.className='msg '+(cls||'');d.textContent=t;$('feed').appendChild(d);while($('feed').children.length>5)$('feed').firstChild.remove()}
-function reset(){P=START.map(p=>({...p}));sel=0;showRem=true;weekly=false;exact=false;style=2;detailKey='';pinned=false;$('bPin').classList.remove('on');$('desk').classList.remove('tried');tk.className='tk';tk.style.left='';tk.style.top='';$('feed').innerHTML='<div class="msg">Hi! Send a prompt from the panel on the right. â†’</div>';build();render()}
+function reset(){P=START.map(p=>({...p}));sel=0;showRem=true;weekly=false;exact=false;style=2;detailKey='';pinned=false;$('bPin').classList.remove('on');$('desk').classList.remove('tried');tk.className='tk';tk.style.left='';tk.style.top='';tk.style.right='';place='top';icons=false;$('feed').innerHTML='<div class="msg">Hi! Send a prompt from the panel on the right. →</div>';build();buildStrip();layout();render()}
 
 const prompts=['Fix the login bug','Write tests for checkout','Explain this error','Refactor the API','Make the UI nicer'];
 START.forEach((p,k)=>{const a=document.createElement('button');a.className='act';a.innerHTML=`<img src="${p.i}" alt="">Send a prompt to ${p.n}<span>+${cost[k]}%</span>`;
  a.onclick=()=>{sel=k;tk.classList.remove('compare','mini');const q=P[k];
-  if(q.f>=100){say(`âš  You've hit your ${q.n} limit. ${resetTxt(q.r5)}.`,'warn');render();return}
+  if(q.f>=100){say(`⚠ You've hit your ${q.n} limit. ${resetTxt(q.r5)}.`,'warn');render();return}
   say(prompts[Math.floor(Math.random()*prompts.length)],'me');
   q.f=Math.min(100,q.f+cost[k]);q.w=Math.min(100,q.w+Math.ceil(cost[k]/3));lastUpd=0;
-  setTimeout(()=>say(q.f>=100?`${q.n}: that was your last one for now.`:q.f>=85?`${q.n}: done. Careful, you're almost out.`:`${q.n}: done âœ“`,q.f>=85?'warn':''),350);
+  setTimeout(()=>say(q.f>=100?`${q.n}: that was your last one for now.`:q.f>=85?`${q.n}: done. Careful, you're almost out.`:`${q.n}: done ✓`,q.f>=85?'warn':''),350);
   render()};
  $('acts').appendChild(a)});
 
@@ -591,8 +624,9 @@ $('bBig').onclick=()=>{const s=getComputedStyle(tk).getPropertyValue('--sc').tri
 $('bMore').onclick=e=>{e.stopPropagation();$('menu').classList.toggle('open')};
 document.addEventListener('click',()=>$('menu').classList.remove('open'));
 $('menu').onclick=e=>{const sb=e.target.closest('[data-style]');if(sb){e.stopPropagation();setStyle(+sb.dataset.style);return}
+ const pl=e.target.closest('[data-place]');if(pl){e.stopPropagation();setPlace(pl.dataset.place);open(true);return}
  const b=e.target.closest('[data-opt]');if(!b)return;e.stopPropagation();const o=b.dataset.opt;
- if(o==='weekly')weekly=!weekly;if(o==='exact')exact=!exact;if(o==='rem')showRem=!showRem;
+ if(o==='icons'){icons=!icons;layout()}if(o==='weekly')weekly=!weekly;if(o==='exact')exact=!exact;if(o==='rem')showRem=!showRem;
  if(o==='quit'){$('menu').classList.remove('open');tk.style.opacity=0;setTimeout(()=>{tk.style.opacity='';say('Tankful restarted (it starts again with Windows).')},700)}
  render()};
 
@@ -607,13 +641,59 @@ $('bTheme').onclick=e=>{
  setTimeout(()=>{tk.classList.toggle('light',goLight);sp.classList.remove('go')},540);
 };
 
+/* ===== Side layout: a vertical strip on the desk's left or right edge (like the app) ===== */
+let place='top',icons=false,sideY=110;
+const strip=$('strip');
+function buildStrip(){
+ strip.innerHTML='';
+ P.forEach((p,k)=>{const b=document.createElement('button');b.className='pv';
+  b.innerHTML=`<div class="ring"><img src="${p.i}" alt=""></div><span></span>`;
+  b.onmouseenter=()=>{clearTimeout(leaveT);if(sel!==k||tk.classList.contains('compare')){sel=k;tk.classList.remove('compare')}open(true);render()};
+  b.onclick=()=>{if(strip.moved)return;sel=k;tk.classList.remove('compare');pin(!pinned);render()};
+  strip.appendChild(b)});
+}
+function layout(){
+ const desk=$('desk'),side=place!=='top';
+ desk.classList.toggle('sided',side);
+ tk.classList.toggle('side',side);tk.classList.toggle('sl',place==='left');tk.classList.toggle('sr',place==='right');
+ strip.classList.toggle('icons',icons);
+ if(!side){strip.style.left=strip.style.right='';tk.style.right='';return}
+ const dh=desk.clientHeight;sideY=Math.max(12,Math.min(dh-strip.offsetHeight-12,sideY));
+ strip.style.top=sideY+'px';strip.style.left=place==='left'?'12px':'auto';strip.style.right=place==='right'?'12px':'auto';
+ const gap=12+strip.offsetWidth+10;
+ tk.style.top=sideY+'px';tk.style.left=place==='left'?gap+'px':'';tk.style.right=place==='right'?gap+'px':'';
+}
+function setPlace(p,y){place=p;if(y!=null)sideY=y;if(p==='top'){tk.style.left='';tk.style.top=''}layout();render()}
+strip.addEventListener('mouseleave',()=>{leaveT=setTimeout(()=>{if(!pinned&&!$('menu').classList.contains('open'))open(false)},350)});
+/* drag-to-snap: near the left or right edge = side strip, near the top = top bar, anywhere else = floating bar */
+function snapTarget(x,y,d){const e=70;return x<e?'left':x>d.width-e?'right':y<50?'top':null}
+function showZone(t,d){const z=$('snapzone');if(!t){z.classList.remove('on');return}
+ Object.assign(z.style,t==='top'?{left:'30%',width:'40%',top:'8px',height:'52px'}:{left:t==='left'?'6px':'',right:t==='right'?'6px':'',width:'70px',top:'8px',height:(d.height-16)+'px'});
+ if(t==='left')z.style.right='';if(t==='right')z.style.left='auto';if(t==='top')z.style.right='';z.classList.add('on')}
+(()=>{let sx,sy,oy,ox,drag=false;const desk=$('desk');
+ strip.addEventListener('pointerdown',e=>{drag=true;strip.moved=false;strip.setPointerCapture(e.pointerId);sx=e.clientX;sy=e.clientY;oy=sideY;
+  const r=strip.getBoundingClientRect(),d=desk.getBoundingClientRect();ox=r.left-d.left});
+ strip.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!strip.moved&&Math.hypot(dx,dy)<5)return;
+  if(!strip.moved){strip.moved=true;strip.classList.add('dragging');if(!pinned)open(false)}
+  const d=desk.getBoundingClientRect();strip.style.right='auto';strip.style.left=(ox+dx)+'px';sideY=oy+dy;strip.style.top=sideY+'px';
+  showZone(snapTarget(e.clientX-d.left,e.clientY-d.top,d),d)});
+ strip.addEventListener('pointerup',e=>{if(!drag)return;drag=false;strip.classList.remove('dragging');showZone(null);
+  if(!strip.moved)return;const d=desk.getBoundingClientRect(),x=e.clientX-d.left,y=e.clientY-d.top;
+  const t=snapTarget(x,y,d);
+  if(t==='left'||t==='right')setPlace(t);
+  else{setPlace('top');if(t!=='top'){tk.style.left=Math.max(200,Math.min(d.width-200,x))+'px';tk.style.top=Math.max(6,Math.min(d.height-80,y-20))+'px'}}
+  setTimeout(()=>strip.moved=false,0)});
+})();
 /* drag by the handle */
 (()=>{let sx,sy,ox,oy,drag=false;const desk=$('desk');
  $('grip').addEventListener('pointerdown',e=>{drag=true;$('grip').setPointerCapture(e.pointerId);const r=tk.getBoundingClientRect(),d=desk.getBoundingClientRect();
   sx=e.clientX;sy=e.clientY;ox=r.left-d.left+r.width/2;oy=r.top-d.top});
  $('grip').addEventListener('pointermove',e=>{if(!drag)return;const d=desk.getBoundingClientRect(),w=tk.offsetWidth/2;
-  tk.style.left=Math.min(d.width-w,Math.max(w,ox+e.clientX-sx))+'px';tk.style.top=Math.min(d.height-80,Math.max(6,oy+e.clientY-sy))+'px'});
- $('grip').addEventListener('pointerup',()=>drag=false);
+  tk.style.left=Math.min(d.width-w,Math.max(w,ox+e.clientX-sx))+'px';tk.style.top=Math.min(d.height-80,Math.max(6,oy+e.clientY-sy))+'px';
+  showZone(snapTarget(e.clientX-d.left,e.clientY-d.top,d),d)});
+ $('grip').addEventListener('pointerup',e=>{if(!drag)return;drag=false;showZone(null);const d=desk.getBoundingClientRect(),t=snapTarget(e.clientX-d.left,e.clientY-d.top,d);
+  if(t==='left'||t==='right')setPlace(t,e.clientY-d.top-20);else if(t==='top'){tk.style.top=''}});
 })();
 
 $('rst').onclick=reset;
@@ -624,7 +704,7 @@ reset();
 document.querySelectorAll('.dl button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.dl button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===b.dataset.tab))});
-$('copy').onclick=()=>{navigator.clipboard.writeText($('cmd').textContent).then(()=>{$('copy').textContent='Copied âœ“';setTimeout(()=>$('copy').textContent='Copy',1600)})};
+$('copy').onclick=()=>{navigator.clipboard.writeText($('cmd').textContent).then(()=>{$('copy').textContent='Copied ✓';setTimeout(()=>$('copy').textContent='Copy',1600)})};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 </script>
