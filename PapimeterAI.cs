@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.1.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.2.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -1179,9 +1179,12 @@ using System.Globalization;
  const double SG=10;
  bool sideIcons;
  double SW{get{return sideIcons?54:100;}}
- double SideWidth{get{return W+SG+SW;}}
- double StripX{get{return side==1?0:W+SG;}}
- double PanelX{get{return side==1?SW+SG:0;}}
+ // EP: a 6 px margin between the strip and the screen edge that still catches the mouse,
+ // so sliding along the very edge keeps switching apps.
+ const double EP=6;
+ double SideWidth{get{return W+SG+SW+EP;}}
+ double StripX{get{return side==1?EP:W+SG;}}
+ double PanelX{get{return side==1?EP+SW+SG:0;}}
  double RowY(double slot){return 30+slot*42;}
  double StripH{get{return 14+42*shown.Count;}}
  void PaintSide(DrawingContext g){
@@ -1201,6 +1204,8 @@ using System.Globalization;
  g.Pop();g.Pop();g.Pop();
  }
  double sx=StripX;
+ g.DrawRectangle(B("#01000000"),null,new Rect(side==1?0:sx+SW-20,4,EP+20,StripH-4));
+ if(a>.3)g.DrawRectangle(B("#01000000"),null,new Rect(side==1?sx+SW-10:W-28,4,SG+48,H+(270-Cut)*a));
  var strip=new RectangleGeometry(new Rect(sx,4,SW,StripH-4),22,22);
  DrawGlass(g,strip);
  g.PushClip(strip);
@@ -1216,7 +1221,7 @@ using System.Globalization;
  // Hit test in side mode: rings in the strip, everything else in the panel (same ids as the top bar).
  int SideHit(Point p){
  double sx=StripX;
- if(p.X>=sx&&p.X<=sx+SW&&p.Y>=4&&p.Y<=StripH){
+ if(p.X>=(side==1?0:sx)&&p.X<=(side==1?sx+SW:sx+SW+EP)&&p.Y>=4&&p.Y<=StripH){
  int r=(int)Math.Floor((p.Y-9)/42);
  return r>=0&&r<shown.Count?shown[r]:-1;
  }
@@ -1239,7 +1244,7 @@ using System.Globalization;
  above=false;docked=false;if(canvas!=null)canvas.Width=SideWidth;
  scale=Math.Max(1,Factor());Width=SideWidth*scale;Height=(H+D)*scale;
  var r=Area(CurrentScreen());
- Left=side==1?r.Left+6:r.Right-Width-6;
+ Left=side==1?r.Left:r.Right-Width;
  Top=Clamp(Top,r.Top+6,r.Bottom-StripH*scale-6);
  UpdateMotion();canvas.InvalidateVisual();
  }
