@@ -1,0 +1,28 @@
+name: Build Mac app
+on:
+  push:
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Attach to this release tag (empty = latest)'
+        required: false
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tankful-mac
+          path: mac/build/Tankful-mac.zip
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.inputs.release }}"
+          [ -z "$TAG" ] && TAG=$(gh release view --json tagName -q .tagName)
+          gh release upload "$TAG" mac/build/Tankful-mac.zip --clobber
