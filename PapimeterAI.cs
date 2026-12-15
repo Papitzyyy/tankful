@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.6.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.7.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -500,7 +500,7 @@ using System.Globalization;
  try{p=canvas.PointFromScreen(new Point(c.X,c.Y));}catch{return;}
  bool column=p.X>=(side==1?-2:StripX-4)&&p.X<=(side==1?StripX+SW+4:SideWidth+2);
  if(!column||p.Y<4||p.Y>StripH){if(hot>=0&&!pinned&&!canvas.IsMouseOver&&!leave.IsEnabled&&!CursorInside())leave.Start();return;}
- int r=(int)Math.Floor((p.Y-9)/42);if(r<0||r>=shown.Count)return;
+ int r=RowAt(p.Y);if(r<0||r>=shown.Count)return;
  int id=shown[r];
  if(hot!=id){leave.Stop();if(compare&&goal==0)Compare(false);if(!compare)Hover(id);}
  };
@@ -1202,7 +1202,9 @@ using System.Globalization;
  bool Side{get{return side!=0&&!full;}}
  const double SG=10;
  bool sideIcons;
- double SW{get{return sideIcons?54:100;}}
+ // K: the strip uses the same visual size as the collapsed top bar.
+ double K{get{return Compact;}}
+ double SW{get{return (sideIcons?54:100)*K;}}
  // EP: a 6 px margin between the strip and the screen edge that still catches the mouse,
  // so sliding along the very edge keeps switching apps.
  const double EP=6;
@@ -1210,8 +1212,9 @@ using System.Globalization;
  double StripX{get{return side==1?EP:W+SG;}}
  double PanelX{get{return side==1?EP+SW+SG:0;}}
  double PanelZoom{get{return 1-(1-Medium)*Clamp(expand,0,1);}}
- double RowY(double slot){return 30+slot*42;}
- double StripH{get{return 14+42*shown.Count;}}
+ double RowY(double slot){return 4+(26+slot*42)*K;}
+ int RowAt(double y){return (int)Math.Floor((y-4-5*K)/(42*K));}
+ double StripH{get{return 4+(10+42*shown.Count)*K;}}
  void PaintSide(DrawingContext g){
  double a=Clamp(expand,0,1);
  if(a>.01){
@@ -1233,23 +1236,23 @@ using System.Globalization;
  double sx=StripX;
  g.DrawRectangle(B("#01000000"),null,new Rect(side==1?0:sx+SW-20,4,EP+20,StripH-4));
  if(a>.3)g.DrawRectangle(B("#01000000"),null,new Rect(side==1?sx+SW-10:W-28,4,SG+48,H+(270-Cut)*a));
- var strip=new RectangleGeometry(new Rect(sx,4,SW,StripH-4),22,22);
+ var strip=new RectangleGeometry(new Rect(sx,4,SW,StripH-4),22*K,22*K);
  DrawGlass(g,strip);
  g.PushClip(strip);
  if(a>.001&&!compare){
  g.PushOpacity(a);
  double ry=RowY(slide);
- g.DrawRoundedRectangle(B(Lift),new Pen(B(Hair),.8),new Rect(sx+6,ry-18,SW-12,36),18,18);
+ g.DrawRoundedRectangle(B(Lift),new Pen(B(Hair),.8),new Rect(sx+6*K,ry-18*K,SW-12*K,36*K),18*K,18*K);
  g.Pop();
  }
- foreach(int i in shown)Ring(g,i,sideIcons?sx+SW/2:sx+26,RowY(Slot(i)),!sideIcons);
+ foreach(int i in shown){double rx=sideIcons?sx+SW/2:sx+26*K,ry=RowY(Slot(i));g.PushTransform(new ScaleTransform(K,K,rx,ry));Ring(g,i,rx,ry,!sideIcons);g.Pop();}
  g.Pop();
  }
  // Hit test in side mode: rings in the strip, everything else in the panel (same ids as the top bar).
  int SideHit(Point p){
  double sx=StripX;
  if(p.X>=(side==1?0:sx)&&p.X<=(side==1?sx+SW:sx+SW+EP)&&p.Y>=4&&p.Y<=StripH){
- int r=(int)Math.Floor((p.Y-9)/42);
+ int r=RowAt(p.Y);
  return r>=0&&r<shown.Count?shown[r]:-1;
  }
  if(expand<.78)return -1;
