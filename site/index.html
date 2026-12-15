@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://tankful.tech/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0B0C10">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Tankful","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","description":"A tiny Windows widget that shows your Claude, Codex and Antigravity usage limits and when they reset.","softwareVersion":"2.9.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/Papitzyyy/tankful/releases/latest/download/Tankful-Setup.exe"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Tankful","operatingSystem":"Windows 10, Windows 11, macOS 13+","applicationCategory":"UtilitiesApplication","description":"A tiny Windows widget that shows your Claude, Codex and Antigravity usage limits and when they reset.","softwareVersion":"2.9.8","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/Papitzyyy/tankful/releases/latest/download/Tankful-Setup.exe"}</script>
 <script>try{const t=localStorage.getItem('tk-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{--red:#E8553D;--green:#3FBF7F;--ease:cubic-bezier(.6,0,.2,1)}
@@ -363,11 +363,12 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
 </div></nav>
 
 <header class="hero wrap">
- <span class="badge glass reveal"><i></i>Free for Windows 10 &amp; 11</span>
+ <span class="badge glass reveal"><i></i>Free for Windows and Mac</span>
  <h1 class="reveal">See the limit <span>before</span> it hits you.</h1>
  <p class="lead reveal">A tiny glass widget at the top of your screen that shows your Claude, Codex and Antigravity limits, and when they reset.</p>
  <div class="cta-row reveal">
   <a class="btn btn-lg" href="https://github.com/Papitzyyy/tankful/releases/latest/download/Tankful-Setup.exe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download for Windows</a>
+  <a class="btn btn-ghost glass" href="https://github.com/Papitzyyy/tankful/releases/latest/download/Tankful-mac.zip"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>Download for Mac</a>
   <a class="btn btn-ghost glass" href="#play">Try it first ↓</a>
  </div>
  <p class="meta reveal">Version 2.9.8 · Under 1 MB · No account needed</p>
@@ -512,6 +513,7 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
  <div class="dl" role="tablist">
   <button class="on" data-tab="exe" role="tab">Installer</button>
   <button data-tab="cli" role="tab">Command line</button>
+  <button data-tab="mac" role="tab">Mac</button>
   <button data-tab="gh" role="tab">GitHub</button>
  </div>
  <div class="pane on" data-pane="exe">
@@ -522,11 +524,16 @@ footer{padding:0 0 40px;text-align:center;color:var(--sub);font-size:13px}
   <div class="cmd"><code id="cmd">irm https://tankful.tech/install.ps1 | iex</code><button id="copy">Copy</button></div>
   <p class="note">Paste into PowerShell. It downloads the latest version, and installs it without any prompts. <a href="install.ps1">Read the script</a> first if you like.</p>
  </div>
+ <div class="pane" data-pane="mac">
+  <div class="cmd"><code id="maccmd">curl -fsSL https://tankful.tech/install.sh | bash</code><button id="maccopy">Copy</button></div>
+  <p class="note">Paste into Terminal. It installs Tankful into Applications and opens it. <a href="install.sh">Read the script</a> first if you like.</p>
+  <p class="note">Or <a href="https://github.com/Papitzyyy/tankful/releases/latest/download/Tankful-mac.zip">download the app</a>, drag it to Applications, then right-click it and choose Open the first time (macOS asks because the app isn't from the App Store).</p>
+ </div>
  <div class="pane" data-pane="gh">
   <a class="btn btn-gh glass" href="https://github.com/Papitzyyy/tankful/releases"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>Open releases on GitHub</a>
   <p class="note">Every version, with release notes. Download <b>Tankful-Setup.exe</b> from the latest one.</p>
  </div>
- <p class="req">Needs Windows 10 or 11, plus the AI apps you want to track (Claude Code, Codex or Antigravity).</p>
+ <p class="req">Needs Windows 10 or 11, or macOS 13 or newer, plus the AI apps you want to track (Claude Code, Codex or Antigravity).</p>
 </div></div>
 <footer>© 2026 Tankful</footer>
 
@@ -797,6 +804,7 @@ reset();
 document.querySelectorAll('.dl button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.dl button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===b.dataset.tab))});
+$('maccopy').onclick=()=>{navigator.clipboard.writeText($('maccmd').textContent).then(()=>{$('maccopy').textContent='Copied ✓';setTimeout(()=>$('maccopy').textContent='Copy',1600)})};
 $('copy').onclick=()=>{navigator.clipboard.writeText($('cmd').textContent).then(()=>{$('copy').textContent='Copied ✓';setTimeout(()=>$('copy').textContent='Copy',1600)})};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
