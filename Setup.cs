@@ -10,12 +10,15 @@ using System.Runtime.InteropServices;
 class Setup{
 static string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs");
 static string dir=Path.Combine(root,"PapimeterAI");
-static string[] files={"PapimeterAI.exe","Usage.cjs","PapimeterAI.ico","PapimeterAI.png","PapimeterAI.cs"};
+static string[] files={"PapimeterAI.exe","Readers.cs","PapimeterAI.ico","PapimeterAI.png","PapimeterAI.cs"};
 static void Extract(string target){
 Directory.CreateDirectory(target);
 foreach(string name in files){
 using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
 using(var output=File.Create(Path.Combine(target,name)))stream.CopyTo(output);
+}
+try{File.Delete(Path.Combine(target,"Usage.cjs"));}catch{}
+{
 }}
 delegate bool Callback(IntPtr h,IntPtr l);
 [DllImport("user32.dll")]static extern bool EnumWindows(Callback cb,IntPtr l);

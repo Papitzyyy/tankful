@@ -10,19 +10,16 @@ Write-Host ''
 
 if ($env:OS -ne 'Windows_NT') { throw 'Tankful runs on Windows 10 and 11 only.' }
 
-# Tankful reads limits with the runtime built into apps you already have
-# (Antigravity IDE, VS Code, Cursor or Codex), or Node.js if it's installed.
-$runtimes = @(
-    "$env:LOCALAPPDATA\Programs\Antigravity IDE\Antigravity IDE.exe",
-    "$env:ProgramFiles\nodejs\node.exe",
-    "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe",
-    "$env:ProgramFiles\Microsoft VS Code\Code.exe",
-    "$env:LOCALAPPDATA\Programs\cursor\Cursor.exe",
-    "$env:LOCALAPPDATA\Programs\OpenAI\Codex\Codex.exe"
+# Tankful reads limits straight from the AI apps you're signed in to. Nothing else is needed.
+$apps = @(
+    "$env:USERPROFILE\.local\bin\claude.exe",
+    "$env:LOCALAPPDATA\Programs\OpenAI\Codex\bin\codex.exe",
+    "$env:USERPROFILE\.codex\sessions",
+    "$env:LOCALAPPDATA\agy\bin\agy.exe"
 )
-if (-not ($runtimes | Where-Object { Test-Path $_ })) {
-    Write-Host '  Heads up: Tankful reads your limits through Antigravity IDE, VS Code, Cursor or Codex.' -ForegroundColor Yellow
-    Write-Host '  None of them is installed yet, so the widget will stay empty until one is.' -ForegroundColor Yellow
+if (-not ($apps | Where-Object { Test-Path $_ })) {
+    Write-Host '  Heads up: no Claude Code, Codex or Antigravity found yet.' -ForegroundColor Yellow
+    Write-Host '  Install and sign in to one of them and Tankful picks it up by itself.' -ForegroundColor Yellow
 }
 
 $file = Join-Path $env:TEMP 'Tankful-Setup.exe'

@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.7.0.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.8.0.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -124,11 +124,11 @@ using System.Globalization;
  for(double t=dt;t>0;t-=.008){
  double h=Math.Min(t,.008);
  velocity+=((goal-expand)*335-28*velocity)*h;expand+=velocity*h;
- slide+=(current-slide)*(1-Math.Exp(-17*h));
+ slide+=(Slot(current)-slide)*(1-Math.Exp(-17*h));
  }
  heightMix=Math.Min(1,heightMix+dt*5);blend=Math.Min(1,blend+dt*5.5);pulse=Math.Max(0,pulse-dt*2.1);
- if((!full||(!restoring&&zoom>=1))&&Math.Abs(velocity)+Math.Abs(goal-expand)<.005&&Math.Abs(current-slide)<.003&&blend>=1&&spread==paintGoal&&heightMix>=1&&pulse<=0){
- expand=goal;velocity=0;slide=current;StopMotion();}
+ if((!full||(!restoring&&zoom>=1))&&Math.Abs(velocity)+Math.Abs(goal-expand)<.005&&Math.Abs(Slot(current)-slide)<.003&&blend>=1&&spread==paintGoal&&heightMix>=1&&pulse<=0){
+ expand=goal;velocity=0;slide=Slot(current);StopMotion();}
  UpdateMotion();
  if(!full||zoom==1||expand!=goal||blend<1||pulse>0)canvas.InvalidateVisual();
  }
@@ -419,8 +419,8 @@ using System.Globalization;
  if(y>=0&&y<=H+3){
  if(expand>.75&&x<70)return 3;
  if(expand>.75&&x>410&&x<=445)return 4;
- int i=(int)Clamp(Math.Floor((x-W/2)/Spacing+.5)+1,0,2);
- if(Math.Abs(x-W/2-(i-1)*Spacing)<=Spacing*.5)return i;
+ int slot=(int)Clamp(Math.Floor((x-W/2)/Spacing+(shown.Count-1)/2.0+.5),0,shown.Count-1),i=shown[slot];
+ if(Math.Abs(x-SlotX(slot))<=Spacing*.5)return i;
  }
  if(expand<.78)return -1;
  y=p.Y-CardTop;
@@ -429,7 +429,7 @@ using System.Globalization;
  if(Minimal&&meterStyle==3&&y>=42&&y<=110)return y<74?12:13;
  if(Minimal&&meterStyle==2&&y>=47&&y<=141)return y<90?12:13;
  if(!Minimal&&y>=55&&y<=202){
- if(compare)return y<65?-1:y>=168?18:14+(int)Clamp((y-65)/34,0,2);
+ if(compare){if(y<65)return -1;if(y>=168)return 18;int r=(int)Math.Floor((y-65)/34);return r<shown.Count?14+shown[r]:-1;}
  return x<W/2?12:13;
  }
  y+=Cut;
@@ -531,7 +531,7 @@ using System.Globalization;
  KeyDown+=delegate(object sender,KeyEventArgs e){
  if(canvas.ContextMenu.IsOpen)return;
  if(e.Key==Key.Escape){if(full)ToggleFull(true);else Dismiss();}
- else if(e.Key==Key.Left||e.Key==Key.Right){Compare(false);Hover((current+(e.Key==Key.Left?2:1))%3);}
+ else if(e.Key==Key.Left||e.Key==Key.Right){Compare(false);Hover(Step(e.Key==Key.Left?-1:1));}
  else if(e.Key==Key.C)Activate(8);
  else if(e.Key==Key.D)Activate(19);
  else if(e.Key==Key.R)Activate(7);
@@ -554,7 +554,7 @@ using System.Globalization;
  var r=SystemParameters.WorkArea;Left=r.Right-W-24;Top=r.Top+58;
  if(!demo){
  try{var a=File.ReadAllLines(pos);Left=double.Parse(a[0]);Top=double.Parse(a[1]);}catch{}
- try{var a=File.ReadAllLines(pos);size=(int)Clamp(int.Parse(a[2]),0,3);still=bool.Parse(a[3]);if(a.Length>4)custom=Clamp(double.Parse(a[4],CultureInfo.InvariantCulture),.52,1.45);if(a.Length>5)showUsed=bool.Parse(a[5]);if(a.Length>6)centered=bool.Parse(a[6]);if(a.Length>7)theme=(int)Clamp(int.Parse(a[7]),0,2);if(a.Length>8)glass=(int)Clamp(int.Parse(a[8]),0,2);if(a.Length>9)exactTime=bool.Parse(a[9]);if(a.Length>10)weekly=bool.Parse(a[10]);if(a.Length>11)attach=bool.Parse(a[11]);else if(!centered)Left=Math.Round(Left+W*(Math.Max(.93,Factor())-Math.Max(1,Factor()))/2);if(a.Length>12)meterStyle=(int)Clamp(int.Parse(a[12]),0,3);}catch{}
+ try{var a=File.ReadAllLines(pos);size=(int)Clamp(int.Parse(a[2]),0,3);still=bool.Parse(a[3]);if(a.Length>4)custom=Clamp(double.Parse(a[4],CultureInfo.InvariantCulture),.52,1.45);if(a.Length>5)showUsed=bool.Parse(a[5]);if(a.Length>6)centered=bool.Parse(a[6]);if(a.Length>7)theme=(int)Clamp(int.Parse(a[7]),0,2);if(a.Length>8)glass=(int)Clamp(int.Parse(a[8]),0,2);if(a.Length>9)exactTime=bool.Parse(a[9]);if(a.Length>10)weekly=bool.Parse(a[10]);if(a.Length>11)attach=bool.Parse(a[11]);else if(!centered)Left=Math.Round(Left+W*(Math.Max(.93,Factor())-Math.Max(1,Factor()))/2);if(a.Length>12)meterStyle=(int)Clamp(int.Parse(a[12]),0,3);if(a.Length>13){int m=int.Parse(a[13]);for(int n=0;n<3;n++)hiddenApps[n]=(m>>n&1)==1;}}catch{}
  }else{centered=false;size=3;custom=1.22;theme=1;expand=goal=1;current=hot=1;slide=1;pinned=true;compare=true;
  Left=r.Left+(r.Width-W*custom)/2;Top=r.Top+(r.Height-(H+D)*custom)/2;ShowInTaskbar=true;}
  backdrop=demo?null:BlurredWallpaper();
@@ -611,11 +611,22 @@ using System.Globalization;
  used.Click+=delegate{showUsed=used.IsChecked;Save();canvas.InvalidateVisual();};menu.Items.Add(used);
  week=new MenuItem{Header="Show weekly rings",IsCheckable=true,IsChecked=weekly};
  week.Click+=delegate{weekly=week.IsChecked;Save();canvas.InvalidateVisual();};menu.Items.Add(week);
+ var apps=new MenuItem{Header="Show apps"};
+ apps.SubmenuOpened+=delegate{
+ apps.Items.Clear();
+ for(int n=0;n<3;n++){
+ int app=n;
+ var item=new MenuItem{Header=names[n]+(present[n]||demo?"":" (not installed)"),IsCheckable=true,IsChecked=!hiddenApps[n],IsEnabled=present[n]||demo,StaysOpenOnClick=true};
+ item.Click+=delegate{hiddenApps[app]=!item.IsChecked;UpdateShown();item.IsChecked=shown.Contains(app);hiddenApps[app]=!item.IsChecked;Save();};
+ apps.Items.Add(item);
+ }
+ };
+ apps.Items.Add(new MenuItem{Header="…"});
  var all=new MenuItem{Header="Compare all providers",InputGestureText="C"};all.Click+=delegate{Compare(true);Pin(true);};menu.Items.Insert(0,all);
  var reload=new MenuItem{Header=demo?"Change sample":"Refresh usage",InputGestureText="R"};reload.Click+=delegate{Activate(7);};menu.Items.Add(reload);
  var quit=new MenuItem{Header="Quit Tankful"};quit.Click+=delegate{Close();};
  menu.Items.Clear();
- foreach(var section in new[]{new[]{all,pin,used,week,reload},new[]{meterMenu,appearance,tintMenu,sizes,motion},new[]{displays,center,notchMode},new[]{mini,maximize,quit}}){
+ foreach(var section in new[]{new[]{all,pin,used,week,apps,reload},new[]{meterMenu,appearance,tintMenu,sizes,motion},new[]{displays,center,notchMode},new[]{mini,maximize,quit}}){
  if(menu.Items.Count>0){
  var divider=new Separator{Height=1,Margin=new Thickness(10,4,10,4)};
  var line=new FrameworkElementFactory(typeof(Border));line.SetResourceReference(Border.BackgroundProperty,"border");
@@ -681,8 +692,8 @@ using System.Globalization;
  Left+=Width/2;Top+=Y*scale;size=index;Left-=W*Math.Max(1,Factor())/2;Fit();ShowStripSize();Save();
  }
  double Factor(){return new[]{.64,.82,1.05,custom}[size];}
- void Save(){if(demo)return;try{File.WriteAllLines(pos,new[]{(full?oldLeft:Left).ToString(),(full?oldTop:Top+Y*scale).ToString(),size.ToString(),still.ToString(),custom.ToString(CultureInfo.InvariantCulture),showUsed.ToString(),centered.ToString(),theme.ToString(),glass.ToString(),exactTime.ToString(),weekly.ToString(),attach.ToString(),meterStyle.ToString()});}catch{}}
- void Hover(int i){if(hot!=i){if(hot<0){slide=i;if(expand<.01&&!pinned)compare=false;}previous=current;blend=expand>.9&&previous!=i&&!still?0:1;pulse=still?0:1;hot=current=i;Animate(1);}}
+ void Save(){if(demo)return;try{File.WriteAllLines(pos,new[]{(full?oldLeft:Left).ToString(),(full?oldTop:Top+Y*scale).ToString(),size.ToString(),still.ToString(),custom.ToString(CultureInfo.InvariantCulture),showUsed.ToString(),centered.ToString(),theme.ToString(),glass.ToString(),exactTime.ToString(),weekly.ToString(),attach.ToString(),meterStyle.ToString(),((hiddenApps[0]?1:0)|(hiddenApps[1]?2:0)|(hiddenApps[2]?4:0)).ToString()});}catch{}}
+ void Hover(int i){if(!shown.Contains(i))return;if(hot!=i){if(hot<0){slide=Slot(i);if(expand<.01&&!pinned)compare=false;}previous=current;blend=expand>.9&&previous!=i&&!still?0:1;pulse=still?0:1;hot=current=i;Animate(1);}}
  void Fit(){
  scale=Math.Max(1,Factor());Width=W*scale;Height=(H+D)*scale;
  var r=Area(CurrentScreen());
@@ -693,13 +704,31 @@ using System.Globalization;
  else if(Top-r.Top<6)Top=r.Top+6;
  above=Top+Height>r.Bottom;Top-=Y*scale;UpdateMotion();canvas.InvalidateVisual();
  }
- void Animate(double v){goal=v;if(still&&full){zoom=1;restoring=false;}if(!still){if(!running){elapsed=0;lastFrame=-1;clock.Restart();running=true;CompositionTarget.Rendering+=Frame;}}else{StopMotion();spread=paintGoal;PaintBackdrop();heightMix=blend=1;pulse=0;expand=v;slide=current;velocity=0;UpdateMotion();canvas.InvalidateVisual();}}
+ void Animate(double v){goal=v;if(still&&full){zoom=1;restoring=false;}if(!still){if(!running){elapsed=0;lastFrame=-1;clock.Restart();running=true;CompositionTarget.Rendering+=Frame;}}else{StopMotion();spread=paintGoal;PaintBackdrop();heightMix=blend=1;pulse=0;expand=v;slide=Slot(current);velocity=0;UpdateMotion();canvas.InvalidateVisual();}}
  static long Now(){return DateTimeOffset.UtcNow.ToUnixTimeSeconds();}
  long[] reset=new long[6],seen=new long[6],due=new long[3];
  bool[] busy=new bool[3],failed=new bool[3];
  int[] periods={180,90,120};
- string[] providers={"claude","codex","agy"};
+ string[] plans=new string[3];
  bool showUsed;
+ // Apps only appear when they are installed. "Show apps" in the menu can hide more.
+ bool[] present={true,true,true},hiddenApps=new bool[3];
+ List<int> shown=new List<int>{0,1,2};
+ bool NoneInstalled{get{return !demo&&!present[0]&&!present[1]&&!present[2];}}
+ void UpdateShown(){
+ if(!demo)for(int n=0;n<3;n++)present[n]=Readers.Installed(n);
+ var next=new List<int>();
+ for(int n=0;n<3;n++)if((present[n]||NoneInstalled)&&!hiddenApps[n])next.Add(n);
+ if(next.Count==0)for(int n=0;n<3;n++)if(present[n]||NoneInstalled){next.Add(n);break;}
+ if(System.Linq.Enumerable.SequenceEqual(next,shown))return;
+ shown=next;
+ if(!shown.Contains(current)){current=shown[0];if(hot>=0)hot=current;previous=current;}
+ slide=Slot(current);
+ canvas.InvalidateVisual();
+ }
+ int Slot(int i){int s=shown.IndexOf(i);return s<0?0:s;}
+ double SlotX(double slot){return 240+(slot-(shown.Count-1)/2.0)*Spacing;}
+ int Step(int dir){int s=Slot(current)+dir;return shown[(s%shown.Count+shown.Count)%shown.Count];}
  long Age(int i){return Math.Max(0,Now()-seen[i]);}
  int Value(int i){
  if(quota[i]<0||Age(i)>=900||(reset[i]>0&&reset[i]<=Now()))return -1;
@@ -707,16 +736,17 @@ using System.Globalization;
  }
  bool Old(int i){return Age(i)>=300||failed[i/2];}
  string Countdown(int i){
- if(Value(i)<0)return busy[i/2]?"Checking…":"Unavailable";
+ if(Value(i)<0)return busy[i/2]?"Checking…":NoneInstalled?"Install Claude Code, Codex or Antigravity":failed[i/2]?"Open "+names[i/2]+" and sign in once":"Unavailable";
  if(reset[i]==0)return "No reset given";
  int minutes=(int)Math.Ceiling((reset[i]-Now())/60.0);
  return "Resets in "+TimeLeft(Math.Min(i%2==0?300:10080,Math.Max(1,minutes)));
  }
  void Read(bool force=true){
  if(demo){if(force||Age(0)>=840)Sample();canvas.InvalidateVisual();return;}
+ UpdateShown();
  long now=Now();
  for(int n=0;n<3;n++){
- if(busy[n])continue;
+ if(busy[n]||!present[n])continue;
  int k=2*n;
  bool expired=(reset[k]>0&&reset[k]<=now)||(reset[k+1]>0&&reset[k+1]<=now);
  bool live=force||now>=due[n]||(expired&&now>=due[n]-periods[n]+30);
@@ -726,43 +756,20 @@ using System.Globalization;
  }
  canvas.InvalidateVisual();
  }
- // Node.js is optional. Electron apps the user already has (Antigravity IDE, VS Code, Cursor, Codex)
- // contain Node and run scripts with ELECTRON_RUN_AS_NODE=1. Antigravity comes first because
- // the Claude reader loads its node-pty build.
- static string runtimePath;
- static string Runtime(){
- if(runtimePath!=null&&File.Exists(runtimePath))return runtimePath;
- string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
- string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
- string[] options={
-  Path.Combine(pf,@"nodejs\node.exe"),
-  Path.Combine(local,@"Programs\Antigravity IDE\Antigravity IDE.exe"),
-  Path.Combine(local,@"Programs\Microsoft VS Code\Code.exe"),
-  Path.Combine(pf,@"Microsoft VS Code\Code.exe"),
-  Path.Combine(local,@"Programs\cursor\Cursor.exe"),
-  Path.Combine(local,@"Programs\OpenAI\Codex\Codex.exe")};
- foreach(var o in options)if(File.Exists(o))return runtimePath=o;
- return null;
- }
+ // Readers.cs asks each AI app directly: no Node.js or other app needed.
  void Fetch(int n,bool live){
  if(demo)return;
  busy[n]=true;
  ThreadPool.QueueUserWorkItem(delegate{
  long[,] data=new long[2,3];
+ for(int i=0;i<2;i++)data[i,0]=-1;
+ string plan=null;
  try{
- var args="Usage.cjs "+(live?providers[n]:"logs");
- var runtime=Runtime();if(runtime==null)throw new FileNotFoundException("No JavaScript runtime");
- var psi=new ProcessStartInfo(runtime,args){WorkingDirectory=home,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
- if(!runtime.EndsWith("node.exe",StringComparison.OrdinalIgnoreCase))psi.EnvironmentVariables["ELECTRON_RUN_AS_NODE"]="1";
- using(var proc=Process.Start(psi)){
- if(!proc.WaitForExit(25000)){proc.Kill();throw new TimeoutException();}
- for(int i=0;i<2;i++){
- var fields=proc.StandardOutput.ReadLine().Split(' ');
- for(int j=0;j<3;j++)data[i,j]=long.Parse(fields[j],CultureInfo.InvariantCulture);
- }
- }
+ var r=Readers.Read(n,live);plan=r.Plan;
+ for(int i=0;i<2;i++)if(r.Rows[i]!=null){data[i,0]=r.Rows[i].Left;data[i,1]=r.Rows[i].Reset;data[i,2]=r.Rows[i].At;}
  }catch{}
  Dispatcher.BeginInvoke(new Action(delegate{
+ if(live&&plan!=null)plans[n]=plan;
  busy[n]=false;
  int ok=0;
  for(int i=0;i<2;i++){
@@ -977,7 +984,8 @@ using System.Globalization;
  }
  void Detail(DrawingContext g,int i,double top){
  Mark(g,i,58,top+24,21,false);
- Label(g,names[i],78,top+23,19,Ink,600);
+ double nameWidth=Label(g,names[i],78,top+23,19,Ink,600);
+ if(plans[i]!=null)Label(g,plans[i],78+nameWidth+8,top+24,13.5,Sub,500);
  if(meterStyle==3){
  for(int j=0;j<2;j++){
  int k=i*2+j,v=Value(k);
@@ -1008,7 +1016,7 @@ using System.Globalization;
  int NextReset(){
  int next=-1;
  for(int i=0;i<6;i++){
- if(Value(i)<0||Old(i)||reset[i]<=Now())continue;
+ if(!shown.Contains(i/2)||Value(i)<0||Old(i)||reset[i]<=Now())continue;
  if(next<0||reset[i]<reset[next])next=i;
  }
  return next;
@@ -1018,8 +1026,8 @@ using System.Globalization;
  Label(g,"Provider",46,top+51,13.5,Sub,500);
  Label(g,"5 hours",205,top+51,13.5,Sub,500);
  Label(g,"Weekly",329,top+51,13.5,Sub,500);
- for(int i=0;i<3;i++){
- double y=top+82+34*i;
+ foreach(int i in shown){
+ double y=top+82+34*Slot(i);
  if(over==14+i)g.DrawRoundedRectangle(B(Lift),null,new Rect(34,y-16,412,32),11,11);
  Mark(g,i,55,y,18,false);Label(g,names[i],74,y,15,Ink,500);
  for(int j=0;j<2;j++){
@@ -1045,7 +1053,7 @@ using System.Globalization;
  bool stale=Old(current*2)||Old(current*2+1)||Value(current*2)<0||Value(current*2+1)<0;
  string msg=Freshness(current);
  if(compare&&!demo){
- int bad=0;for(int n=0;n<6;n++)if(Value(n)<0||Old(n))bad++;
+ int bad=0;for(int n=0;n<6;n++)if(shown.Contains(n/2)&&(Value(n)<0||Old(n)))bad++;
  stale=bad>0;msg=stale?"Check readings":"All up to date";
  }
  if(ShowSize&&!demo){
@@ -1102,13 +1110,12 @@ using System.Globalization;
  if(a>.001){
  g.PushOpacity(a);
  if(ShowSize)g.DrawRoundedRectangle(B(Lift),new Pen(B(Hair),.85),new Rect(240-158*s,y-20,316*s,40),20,20);
- else if(!compare)g.DrawRoundedRectangle(B(Lift),new Pen(B(Hair),.8),new Rect(240+(slide-1)*sp-49,y-18,98,36),18,18);
+ else if(!compare)g.DrawRoundedRectangle(B(Lift),new Pen(B(Hair),.8),new Rect(SlotX(slide)-49,y-18,98,36),18,18);
  Button(g,3,"pin",51,y,pinned);
  Button(g,4,"more",428,y);
  g.Pop();
  }
- for(int i=0;i<3;i++){
- double center=240+(i-1)*sp;
+ foreach(int i in shown){double center=SlotX(Slot(i));
  g.PushTransform(new ScaleTransform(s,s,center,y));
  Ring(g,i,center-22,y);
  g.Pop();
