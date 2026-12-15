@@ -1289,7 +1289,10 @@ using System.Globalization;
  if(y-r.Top<=near){
  if(side!=0){side=0;UpdateSideMenu();}
  attach=true;if(notchMode!=null)notchMode.IsChecked=true;
- Left=x-W*scale/2;Top=r.Top;CenterAtTop();return;
+ // Stay where it was dropped along the top edge (left, middle or right).
+ if(full)ToggleFull();
+ centered=false;if(canvas!=null)canvas.Width=W;
+ scale=Math.Max(1,Factor());Left=x-W*scale/2;Top=r.Top;return;
  }
  if(x-r.Left<=near||r.Right-x<=near){
  int s=x-r.Left<=near?1:2;
