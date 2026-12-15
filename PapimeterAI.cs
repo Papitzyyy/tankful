@@ -1304,7 +1304,9 @@ using System.Globalization;
  int s=ex-r.Left<=en?1:2;bool keep=wasSide&&s==side;
  if(side!=s){side=s;centered=false;attach=false;if(notchMode!=null)notchMode.IsChecked=false;UpdateSideMenu();}
  if(canvas!=null)canvas.Width=SideWidth;
- if(!keep){Left=x-(StripX+SW/2)*scale;Top=y-StripH*scale/2;}return;
+ if(!keep)Top=y-StripH*scale/2;
+ // Pin the strip to the screen it was dropped on (a monitor next to this edge must not take it).
+ Left=side==1?r.Left:r.Right-SideWidth*scale;return;
  }
  if(side!=0){side=0;UpdateSideMenu();attach=false;centered=false;if(notchMode!=null)notchMode.IsChecked=false;Left=x-W*scale/2;Top=y-H*scale/2;}
  }
