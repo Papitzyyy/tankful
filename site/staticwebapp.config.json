@@ -1,0 +1,13 @@
+{
+  "mimeTypes": {
+    ".ps1": "text/plain; charset=utf-8",
+    ".svg": "image/svg+xml"
+  },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin"
+  },
+  "routes": [
+    { "route": "/install", "redirect": "/install.ps1", "statusCode": 302 }
+  ]
+}

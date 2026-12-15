@@ -1,0 +1,9 @@
+out/
+*.exe
+logo/old/
+logo/png/r.html
+logo/preview.html
+claude-workspace.txt
+position.txt
+.swa/
+node_modules/

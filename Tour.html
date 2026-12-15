@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PapimeterAI · Interactive preview</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f8f8fa;--soft:#b5b6c2;--line:#ffffff22;--chip:#ffffff14;--base:#090a0f;--accent:#ffc592}
+body{margin:0;background:var(--base);color:var(--ink);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;min-height:100svh;display:flex;flex-direction:column;isolation:isolate}
+body.light{color-scheme:light;--base:#f2f4fc;--ink:#171725;--soft:#404353;--line:#16213727;--chip:#ffffff98;--accent:#a74200}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible{outline:2px solid #ec8f48;outline-offset:1px}
+header{display:flex;justify-content:space-between;align-items:center;padding:24px clamp(18px,4vw,70px);font-size:17px;font-weight:600;letter-spacing:-.5px}
+.brand,.sample{display:flex;align-items:center;gap:10px}.brand img{width:32px}.sample{font-size:13px;color:var(--soft);font-weight:400;letter-spacing:0}
+.sample:before{content:"";background:var(--accent);height:7px;width:7px;border-radius:100%}
+main{margin:auto;display:flex;align-items:center;flex-direction:column;justify-content:center;width:100%;padding:0 0 24px;text-align:center}
+h1{font-size:clamp(32px,min(5.5vw,7.4svh),82px);font-weight:600;line-height:1.12;letter-spacing:-.055em;margin:0}
+h1 span{font-weight:350;color:var(--soft)}
+p{font-size:clamp(14px,1.35vw,18px);color:var(--soft);font-weight:400;line-height:1.5;margin:12px 16px 0}
+.stage{position:relative;width:min(96vw,74svh,624px);aspect-ratio:480/326;isolation:isolate;margin:clamp(24px,5svh,68px) 0 clamp(14px,3svh,40px)}
+.stage:before{content:"";position:absolute;inset:-42% -18%;background:radial-gradient(ellipse at 26% 48%,#936dff4a,transparent 53%),radial-gradient(ellipse at 80% 55%,#ff843034,transparent 53%);filter:blur(40px);z-index:-1}
+.scenery{position:fixed;inset:0;pointer-events:none;z-index:-2;overflow:hidden}
+.scenery svg{width:100%;height:100%}.light .scenery{opacity:.55}
+#panel{display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 22px 28px #0005)}
+#targets{position:absolute;inset:0}
+#targets button{position:absolute;border-radius:12px;transition:background .18s}
+#targets button:hover{background:#ffffff12}.light #targets button:hover{background:#54547612}
+.stage.mini #targets{bottom:85%}.stage.mini #panel{clip-path:inset(0 0 82%)}
+#tip{position:absolute;inset:32% 5% auto;line-height:1.5;font-size:clamp(15px,2vw,20px)}
+#tip button{display:block;margin:18px auto 0;padding:9px 18px;font-size:14px;border:1px solid var(--line);border-radius:999px;background:var(--chip)}
+nav{display:flex;gap:4px;padding:5px;border:1px solid var(--line);background:color-mix(in srgb,var(--base) 85%,transparent);border-radius:40px;backdrop-filter:blur(18px)}
+nav button{font-size:clamp(12px,1.15vw,14px);padding:10px clamp(8px,1.3vw,24px);border-radius:25px;color:var(--soft);transition:background .2s}
+nav button:hover,nav button[aria-pressed="true"]{background:var(--chip);color:var(--ink)}
+#caption{font-size:14px;min-height:24px;margin-top:18px}
+body.zoom .stage{width:min(98vw,125svh,1024px);margin:0}body.zoom header,body.zoom h1,body.zoom p,body.zoom nav{display:none}
+dialog{padding:30px;background:var(--base);border:1px solid var(--line);color:var(--ink);max-width:min(92vw,390px);border-radius:24px;text-align:left}
+dialog b{font-size:22px}dialog p{margin:14px 0;font-size:15px}dialog button{background:var(--ink);color:var(--base);padding:9px 20px;border-radius:24px}dialog::backdrop{background:#05061399;backdrop-filter:blur(12px)}
+@media(max-width:700px){.stage:before{inset:-28% 0}.sample{font-size:11px}header{font-size:15px}.brand img{width:26px}.stage{margin-top:36px}#caption{max-width:300px;height:65px}nav{gap:0}}
+@media(max-height:720px){header{padding-block:12px}.stage{width:min(90vw,67svh,560px);margin-block:16px}#caption{margin:10px auto 0}h1{font-size:40px}}
+</style>
+<div class="scenery" aria-hidden="true"><svg viewBox="0 0 1440 960" preserveAspectRatio="none">
+<defs>
+<linearGradient id="band" x1="0" y1=".4" x2="1" y2=".6">
+<stop stop-color="#4057cc" stop-opacity=".12"/><stop offset=".28" stop-color="#9380ff" stop-opacity=".54"/><stop offset=".66" stop-color="#ab6383" stop-opacity=".32"/><stop offset="1" stop-color="#f17a32" stop-opacity=".5"/>
+</linearGradient>
+<filter id="haze" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="56"/></filter>
+<filter id="blur"><feGaussianBlur stdDeviation="8"/></filter>
+<path id="curve" d="M-150 332C221 326 240 712 650 591S1130 265 1590 505"/>
+</defs>
+<g stroke="url(#band)" fill="none">
+<use href="#curve" stroke-width="150" filter="url(#haze)"/>
+<use href="#curve" stroke-width="6" opacity=".45" filter="url(#blur)"/>
+<use href="#curve" stroke-width="1.1" opacity=".5"/>
+<use href="#curve" stroke-width="2" transform="translate(0 28) skewY(-3)" opacity=".35" filter="url(#blur)"/>
+</g></svg></div>
+<header><div class="brand"><img alt="" src="__LOGO__">PapimeterAI</div><div class="sample">Interactive preview</div></header>
+<main>
+<h1>Six limits. <span>One glance.</span></h1>
+<p>See what’s left across Claude, Codex and Antigravity, right at the top of your screen.</p>
+<div class="stage" id="stage">
+<img id="panel" alt="PapimeterAI usage comparison">
+<div id="targets"></div>
+<div id="tip" hidden>Hover over a provider to open its limits.<button id="reopen">Show all providers</button></div>
+</div>
+<nav aria-label="Preview views">
+<button data-view="4">Float</button><button data-view="0">Claude</button><button data-view="1">Codex</button><button data-view="2">Antigravity</button><button data-view="3">Compare</button>
+</nav>
+<p id="caption" aria-live="polite"></p>
+</main>
+<dialog id="help"><b>Try the widget</b>
+<p>Hover over a logo or select a provider. Click a reset time to see the clock. Use the refresh arrow to switch between two sample accounts.</p>
+<p>Press D to switch display styles, C to compare, R to change the sample, T for the theme or Esc to return to the floating strip.</p>
+<p>This offline preview uses sample screens from the Windows app. It never connects to your accounts.</p>
+<button id="ok">Got it</button></dialog>
+<script>
+const screens=__SCREENS__;
+const $=s=>document.querySelector(s);
+const panel=$('#panel'),stage=$('#stage'),targets=$('#targets'),help=$('#help');
+const names=['Claude','Codex','Antigravity'];
+const left=[[72,86,18,62,94,78],[9,41,87,95,64,27]];
+const styles=["Smooth line","Segmented","Minimal"];
+let meter=0,scene=0,skin=1,unit=0,exact=0,view=3,last=1,hoverTimer,first=true;
+function choose(n){if(n<3)last=n;view=n;draw()}
+function collapse(){document.body.classList.remove('zoom');choose(4)}
+function theme(){skin=1-skin;draw()}
+function cycleStyle(){meter=(meter+1)%3;choose(view>=3?last:view)}
+function sample(){scene=1-scene;draw()}
+function compare(){choose(view===3?last:3)}
+function clock(){exact=1-exact;draw()}
+function hit(label,x,y,w,h,fn,hover=false){
+ const b=document.createElement('button');b.title=label;b.setAttribute('aria-label',label);
+ const height=view===4?48.9:326;
+ Object.assign(b.style,{left:x/4.8+'%',top:y*100/height+'%',width:w/4.8+'%',height:h*100/height+'%'});
+ b.onclick=fn;
+ if(hover)b.onpointerenter=e=>{if(e.pointerType==='mouse')hoverTimer=setTimeout(fn,140)};
+ b.onpointerleave=()=>clearTimeout(hoverTimer);
+ targets.append(b)
+}
+function draw(){
+ clearTimeout(hoverTimer);
+ const mini=view===4,all=view===3,previous=stage.classList.contains('mini');
+ document.body.classList.toggle('light',skin===0);
+ stage.classList.toggle('mini',mini);$('#tip').hidden=!mini;
+ const key=''+scene+skin+unit+(mini?'mini':''+exact+view+(!all&&meter?'s'+meter:''));
+ const cut=!all&&!mini&&meter===2?58:0;
+ const nums=left[scene].map(v=>unit?100-v:v),sense=unit?'used':'left';
+ const desc=names.map((n,i)=>n+' has '+nums[i*2]+'% '+sense+' for five hours and '+nums[i*2+1]+'% '+sense+' this week.');
+ panel.alt='Sample data. '+(all||mini?desc.join(' '):desc[view]);
+ panel.src=screens[key];
+ if(!first&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ panel.getAnimations().forEach(a=>a.cancel());
+ if(previous&&!mini)panel.animate([{clipPath:'inset(0 16% 86% round 24px)',transform:'scale(.94)'},{clipPath:'inset(0 round 28px)',transform:'scale(1.012)',offset:.72},{clipPath:'inset(0 round 26px)',transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.18,.85,.29,1)'});
+ else panel.animate([{opacity:.68},{opacity:1}],{duration:185})
+ }
+ first=false;
+ $('#caption').textContent=mini?'Sample data · Select a logo to open its panel.':all?'Try a provider row, or switch between remaining and used.':styles[meter]+' · Select the sliders or press D to switch styles.';
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===view));
+ targets.replaceChildren();
+ names.forEach((n,i)=>hit('Open '+n,83+i*106,0,102,48,()=>{if(view!==i)choose(i)},mini||!all));
+ if(mini)return;
+ hit('Return to the floating strip',33,6,37,37,collapse);
+ hit('How to use the preview',407,6,38,37,()=>help.showModal());
+ if(!all)hit('Switch display style',232,58,38,36,cycleStyle);
+ hit('Show remaining',275,59,93,32,()=>{unit=0;draw()});
+ hit('Show used',369,59,69,32,()=>{unit=1;draw()});
+ if(all)names.forEach((n,i)=>hit('View '+n+' limits',34,117+i*34,412,34,()=>choose(i)));
+ hit(exact?'Show countdown':'Show reset time',38,all?221:102,404,all?28:148-cut,clock);
+ hit(all?'Show details':'Compare providers',38,262-cut,118,36,compare);
+ hit('Switch sample',305,263-cut,33,34,sample);
+ hit('Change theme',339,263-cut,32,34,theme);
+ hit('Minimize',372,263-cut,32,34,collapse);
+ hit('Toggle focus view',405,263-cut,34,34,()=>document.body.classList.toggle('zoom'));
+ hit('Collapse panel',211,296-cut,58,19,collapse)
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>choose(+b.dataset.view));
+$('#reopen').onclick=()=>choose(3);$('#ok').onclick=()=>help.close();
+document.addEventListener('keydown',e=>{
+ if(help.open||e.ctrlKey||e.metaKey||e.altKey)return;
+ const action={d:cycleStyle,c:compare,t:theme,r:sample,escape:collapse,arrowright:()=>choose((last+1)%3),arrowleft:()=>choose((last+2)%3)}[e.key.toLowerCase()];
+ if(action){e.preventDefault();action()}
+});
+draw()
+</script>
+</html>
