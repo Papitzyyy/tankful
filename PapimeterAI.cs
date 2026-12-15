@@ -13,7 +13,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.7.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.9.8.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -534,7 +534,7 @@ using System.Globalization;
  dragging=true;try{DragMove();}catch(InvalidOperationException){}finally{
  dragging=false;
  if(Math.Abs(Left-x0)+Math.Abs(Top-y0)>2)centered=false;
- SnapSide();
+ DropSnap();
  Top+=Y*scale;Fit();Save();leave.Start();}
  return;
  }
@@ -619,7 +619,7 @@ using System.Globalization;
  item.Click+=delegate{ChooseStyle(choice);};meterMenu.Items.Add(item);
  }
  UpdateStyleMenu();
- var notchMode=new MenuItem{Header="Attach as notch at top",IsCheckable=true,IsChecked=attach};
+ notchMode=new MenuItem{Header="Attach as notch at top",IsCheckable=true,IsChecked=attach};
  notchMode.Click+=delegate{attach=notchMode.IsChecked;if(side!=0){side=0;UpdateSideMenu();}if(full)ToggleFull();if(attach)CenterAtTop();else{Top+=Y*scale;Fit();Save();}};
  menu.Items.Add(notchMode);
  var center=new MenuItem{Header="Center at top"};
@@ -1280,6 +1280,25 @@ using System.Globalization;
  UpdateMotion();canvas.InvalidateVisual();
  }
  // After a drag, snap to whichever edge is closer.
+ MenuItem notchMode;
+ // Drag and drop picks the layout: drop near the top edge for the notch, near the left or right
+ // edge for the side strip, anywhere else for a floating bar.
+ void DropSnap(){
+ var c=System.Windows.Forms.Control.MousePosition;double d=PixelScale(),x=c.X/d,y=c.Y/d;
+ var r=Area(Screen.FromPoint(c));const double near=48;
+ if(y-r.Top<=near){
+ if(side!=0){side=0;UpdateSideMenu();}
+ attach=true;if(notchMode!=null)notchMode.IsChecked=true;
+ Left=x-W*scale/2;Top=r.Top;CenterAtTop();return;
+ }
+ if(x-r.Left<=near||r.Right-x<=near){
+ int s=x-r.Left<=near?1:2;
+ if(side!=s){side=s;centered=false;attach=false;if(notchMode!=null)notchMode.IsChecked=false;UpdateSideMenu();}
+ if(canvas!=null)canvas.Width=SideWidth;
+ Left=x-(StripX+SW/2)*scale;Top=y-StripH*scale/2;return;
+ }
+ if(side!=0){side=0;UpdateSideMenu();attach=false;centered=false;if(notchMode!=null)notchMode.IsChecked=false;Left=x-W*scale/2;Top=y-H*scale/2;}
+ }
  void SnapSide(){
  if(!Side)return;
  double cx=Left+(StripX+SW/2)*scale;
