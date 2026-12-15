@@ -19,12 +19,12 @@ A tiny Windows widget that shows your Claude, Codex and Antigravity usage limits
 irm https://tankful.tech/install.ps1 | iex
 ```
 
-The script ([`site/install.ps1`](site/install.ps1)) downloads the latest release, checks for Node.js and offers to install it with winget, then installs Tankful silently.
+The script ([`site/install.ps1`](site/install.ps1)) downloads the latest release and installs Tankful silently.
 
 ### Requirements
 
 - Windows 10 or 11, x64
-- [Node.js](https://nodejs.org) 24, installed in Program Files
+- No Node.js needed. Tankful runs its readers with the JavaScript runtime built into Antigravity IDE, VS Code, Cursor or Codex, or Node.js if you have it.
 - The apps you want to track, installed and signed in on the same PC: Claude Code, Codex and Antigravity. Claude readings also need the Antigravity IDE installed (see [Live readings](#live-readings)).
 
 ## Using it

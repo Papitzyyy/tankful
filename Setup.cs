@@ -33,7 +33,6 @@ bool test=args.Length==1&&args[0]=="/test";bool quiet=Array.IndexOf(args,"/quiet
 try{
 if(test){Extract(Path.Combine(Path.GetTempPath(),"PapiVerify25"));return 0;}
 if(!quiet&&MessageBox.Show("Install Tankful for this Windows account?\n\nSetup will add a Start menu shortcut and launch the widget. Live readings require the signed-in provider clients.\n\n"+dir,"Tankful Setup",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
-if(!File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe")))throw new Exception("This personal build requires Node.js 24 in Program Files.");
 string exe=Path.Combine(dir,"PapimeterAI.exe");
 CloseWidget(exe);
 Extract(dir);

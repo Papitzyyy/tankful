@@ -10,16 +10,19 @@ Write-Host ''
 
 if ($env:OS -ne 'Windows_NT') { throw 'Tankful runs on Windows 10 and 11 only.' }
 
-$node = Join-Path $env:ProgramFiles 'nodejs\node.exe'
-if (-not (Test-Path $node)) {
-    Write-Host '  Tankful needs Node.js, which is not installed.' -ForegroundColor Yellow
-    if (Get-Command winget -ErrorAction SilentlyContinue) {
-        $answer = Read-Host '  Install Node.js now with winget? (y/n)'
-        if ($answer -match '^[Yy]') {
-            winget install --id OpenJS.NodeJS --exact --silent --accept-package-agreements --accept-source-agreements
-            if (-not (Test-Path $node)) { throw 'Node.js did not install. Get it from https://nodejs.org and run this again.' }
-        } else { throw 'Install Node.js from https://nodejs.org, then run this again.' }
-    } else { throw 'Install Node.js from https://nodejs.org, then run this again.' }
+# Tankful reads limits with the runtime built into apps you already have
+# (Antigravity IDE, VS Code, Cursor or Codex), or Node.js if it's installed.
+$runtimes = @(
+    "$env:LOCALAPPDATA\Programs\Antigravity IDE\Antigravity IDE.exe",
+    "$env:ProgramFiles\nodejs\node.exe",
+    "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe",
+    "$env:ProgramFiles\Microsoft VS Code\Code.exe",
+    "$env:LOCALAPPDATA\Programs\cursor\Cursor.exe",
+    "$env:LOCALAPPDATA\Programs\OpenAI\Codex\Codex.exe"
+)
+if (-not ($runtimes | Where-Object { Test-Path $_ })) {
+    Write-Host '  Heads up: Tankful reads your limits through Antigravity IDE, VS Code, Cursor or Codex.' -ForegroundColor Yellow
+    Write-Host '  None of them is installed yet, so the widget will stay empty until one is.' -ForegroundColor Yellow
 }
 
 $file = Join-Path $env:TEMP 'Tankful-Setup.exe'
@@ -28,7 +31,9 @@ $ProgressPreference = 'SilentlyContinue'
 Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing
 
 Write-Host '  Installing...'
-$p = Start-Process -FilePath $file -ArgumentList '/quiet' -Wait -PassThru
+# Wait for setup only. Start-Process -Wait would also wait for the widget it launches.
+$p = Start-Process -FilePath $file -ArgumentList '/quiet' -PassThru
+$p.WaitForExit()
 Remove-Item $file -ErrorAction SilentlyContinue
 if ($p.ExitCode -ne 0) { throw 'Setup failed. Download the installer from https://github.com/Papitzyyy/tankful/releases and run it to see the error.' }
 

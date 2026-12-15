@@ -12,7 +12,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Globalization;
 
-[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.5.0.0")]class PapimeterAI : Window {
+[assembly:System.Reflection.AssemblyTitle("Tankful")][assembly:System.Reflection.AssemblyProduct("Tankful")][assembly:System.Reflection.AssemblyVersion("2.6.0.0")]class PapimeterAI : Window {
  static string home=Path.GetDirectoryName(typeof(PapimeterAI).Assembly.Location);
 #if SHOWCASE
  static readonly bool demo=true;
@@ -715,6 +715,24 @@ using System.Globalization;
  }
  canvas.InvalidateVisual();
  }
+ // Node.js is optional. Electron apps the user already has (Antigravity IDE, VS Code, Cursor, Codex)
+ // contain Node and run scripts with ELECTRON_RUN_AS_NODE=1. Antigravity comes first because
+ // the Claude reader loads its node-pty build.
+ static string runtimePath;
+ static string Runtime(){
+ if(runtimePath!=null&&File.Exists(runtimePath))return runtimePath;
+ string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+ string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+ string[] options={
+  Path.Combine(local,@"Programs\Antigravity IDE\Antigravity IDE.exe"),
+  Path.Combine(pf,@"nodejs\node.exe"),
+  Path.Combine(local,@"Programs\Microsoft VS Code\Code.exe"),
+  Path.Combine(pf,@"Microsoft VS Code\Code.exe"),
+  Path.Combine(local,@"Programs\cursor\Cursor.exe"),
+  Path.Combine(local,@"Programs\OpenAI\Codex\Codex.exe")};
+ foreach(var o in options)if(File.Exists(o))return runtimePath=o;
+ return null;
+ }
  void Fetch(int n,bool live){
  if(demo)return;
  busy[n]=true;
@@ -722,7 +740,9 @@ using System.Globalization;
  long[,] data=new long[2,3];
  try{
  var args="Usage.cjs "+(live?providers[n]:"logs");
- var psi=new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs/node.exe"),args){WorkingDirectory=home,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
+ var runtime=Runtime();if(runtime==null)throw new FileNotFoundException("No JavaScript runtime");
+ var psi=new ProcessStartInfo(runtime,args){WorkingDirectory=home,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
+ if(!runtime.EndsWith("node.exe",StringComparison.OrdinalIgnoreCase))psi.EnvironmentVariables["ELECTRON_RUN_AS_NODE"]="1";
  using(var proc=Process.Start(psi)){
  if(!proc.WaitForExit(25000)){proc.Kill();throw new TimeoutException();}
  for(int i=0;i<2;i++){
